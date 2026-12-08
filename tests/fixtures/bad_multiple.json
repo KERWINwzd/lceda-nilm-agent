@@ -1,0 +1,26 @@
+{
+  "source": "fixture:bad_multiple",
+  "components": [
+    {"designator": "U1", "device": "ESP32-S3-WROOM-1", "value": "ESP32-S3", "pins": ["1", "2", "3", "4"]},
+    {"designator": "CT1", "device": "ZMCT103C", "value": "CT 1000:1", "pins": ["1", "2"]},
+    {"designator": "D1", "device": "TVS", "value": "SMBJ5.0A", "pins": ["1", "2"]},
+    {"designator": "R_SENSE", "device": "Resistor", "value": "0.1R", "pins": ["1", "2"]}
+  ],
+  "nets": [
+    {"name": "CT_OUT", "pins": [
+      {"designator": "CT1", "pinNumber": "1"},
+      {"designator": "D1", "pinNumber": "1"}
+    ]},
+    {"name": "ADC_CT", "pins": [
+      {"designator": "D1", "pinNumber": "2"},
+      {"designator": "U1", "pinNumber": "22"}
+    ]},
+    {"name": "SENSE_P", "pins": [
+      {"designator": "R_SENSE", "pinNumber": "1"},
+      {"designator": "U1", "pinNumber": "4"}
+    ]},
+    {"name": "GND", "pins": [
+      {"designator": "U1", "pinNumber": "2"}
+    ]}
+  ]
+}
