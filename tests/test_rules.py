@@ -136,3 +136,19 @@ class TestRealJLCEDAFormat(unittest.TestCase):
         from lceda_nilm.rules import run_checks
         r = run_checks(nl, c, "real-cli")
         self.assertIn(r.exit_code(), (0, 1))  # 真实数据能跑出确定性结论
+
+
+class TestRealProjectGreen(unittest.TestCase):
+    """真实工程按专用契约检查应全绿（赛事提交目标）。"""
+
+    def test_real_project_all_green(self):
+        real = os.path.join(FIX, "real_netlist.json")
+        contract_path = os.path.join(HERE, "..", "examples", "nilm-contract.json")
+        if not os.path.exists(real) or not os.path.exists(contract_path):
+            self.skipTest("样本或契约未就绪")
+        nl = load_netlist(real)
+        c = load_contract(contract_path)
+        from lceda_nilm.rules import run_checks
+        r = run_checks(nl, c, "NILM-CT-ESP32S3-DEMO")
+        self.assertTrue(r.ok, f"真实工程未全绿: {[v.message for v in r.violations]}")
+        self.assertEqual(r.exit_code(), 0)
