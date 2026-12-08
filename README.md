@@ -22,7 +22,7 @@
 环境：Node.js 18+、Python 3.9+、嘉立创 EDA 专业版（含 `lceda-pro` CLI）。零第三方 Python 依赖。
 
 ```bash
-git clone <your-repo-url> && cd lceda-nilm-agent
+git clone https://github.com/KERWINwzd/lceda-nilm-agent.git && cd lceda-nilm-agent
 
 # 1) 确认 CLI 端点（需先启动嘉立创 EDA 专业版）
 python -m lceda_nilm doctor
