@@ -1,0 +1,40 @@
+{
+  "source": "fixture:bad_isolation",
+  "components": [
+    {"designator": "U1", "device": "ESP32-S3-WROOM-1", "value": "ESP32-S3", "pins": ["1", "2", "3", "4", "5"]},
+    {"designator": "CT1", "device": "ZMCT103C", "value": "CT 1000:1", "pins": ["1", "2"]},
+    {"designator": "R_SENSE", "device": "Resistor", "value": "0.1R", "pins": ["1", "2"]},
+    {"designator": "C1", "device": "Capacitor", "value": "100nF", "pins": ["1", "2"]},
+    {"designator": "C2", "device": "Capacitor", "value": "100nF", "pins": ["1", "2"]}
+  ],
+  "nets": [
+    {"name": "CT_OUT", "pins": [
+      {"designator": "CT1", "pinNumber": "1"},
+      {"designator": "U1", "pinNumber": "3"}
+    ]},
+    {"name": "ADC_CT", "pins": [
+      {"designator": "U1", "pinNumber": "3"}
+    ]},
+    {"name": "SENSE_P", "pins": [
+      {"designator": "R_SENSE", "pinNumber": "1"},
+      {"designator": "U1", "pinNumber": "4"}
+    ]},
+    {"name": "SENSE_N", "pins": [
+      {"designator": "R_SENSE", "pinNumber": "2"},
+      {"designator": "U1", "pinNumber": "5"}
+    ]},
+    {"name": "3V3", "pins": [
+      {"designator": "U1", "pinNumber": "1"},
+      {"designator": "C1", "pinNumber": "1"}
+    ]},
+    {"name": "VCC", "pins": [
+      {"designator": "CT1", "pinNumber": "2"},
+      {"designator": "C2", "pinNumber": "1"}
+    ]},
+    {"name": "GND", "pins": [
+      {"designator": "U1", "pinNumber": "2"},
+      {"designator": "C1", "pinNumber": "2"},
+      {"designator": "C2", "pinNumber": "2"}
+    ]}
+  ]
+}
