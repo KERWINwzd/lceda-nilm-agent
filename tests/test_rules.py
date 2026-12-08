@@ -109,3 +109,30 @@ class TestJlcedaFormat(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestRealJLCEDAFormat(unittest.TestCase):
+    """真实 lceda-pro getNetlist('JLCEDA') 格式：components 是 dict，引脚在 pinInfoMap。"""
+
+    def test_real_netlist_parsed(self):
+        real = os.path.join(FIX, "real_netlist.json")
+        if not os.path.exists(real):
+            self.skipTest("真实网表样本未生成（需先运行 lceda-pro getNetlist）")
+        nl = load_netlist(real)
+        s = nl.summary()
+        self.assertEqual(s["components"], 9)
+        self.assertEqual(s["nets"], 6)
+        self.assertGreaterEqual(s["pins"], 14)
+        self.assertEqual(
+            nl.net_by_name("ADC_CT").pin_refs(), {"R1.2", "C1.1", "U1.10"}
+        )
+
+    def test_real_netlist_rules_run(self):
+        real = os.path.join(FIX, "real_netlist.json")
+        if not os.path.exists(real):
+            self.skipTest("真实网表样本未生成")
+        nl = load_netlist(real)
+        c = load_contract(os.path.join(FIX, "contract.json"))
+        from lceda_nilm.rules import run_checks
+        r = run_checks(nl, c, "real-cli")
+        self.assertIn(r.exit_code(), (0, 1))  # 真实数据能跑出确定性结论
