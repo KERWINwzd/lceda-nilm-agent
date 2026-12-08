@@ -42,5 +42,6 @@ createSchematicPage / lib_Device.search / Component.add 全部成功。
 - 评分权重官方尚未公布，作品按"功能/技术/应用/社区"四维度最大化覆盖。
 - 演示视频为自动化驾驶舱录屏（`demo/cockpit.html` + `scripts/record_demo.py` + `scripts/recorder.py`），
   内容基于真实 CLI 运行结果；如需真人出镜解说，可另行补录。
-- 真实工程当前有 2 条规则违规（R4 引脚合法性 / R5 去耦）——这是门禁工具正确检出的结果，
-  可作为"AI 改图需自修复"的演示素材；正式提交前可按 fix_hint 修正到全绿。
+- 真实工程已按 fix_hint 修正到**全绿**：R4 用 `examples/nilm-contract.json`（ESP32-S3 真实 41 脚白名单）
+  替换过窄的测试契约；R5 通过移动 C3 到空旷坐标并补 3V3/GND 网络标签，形成真实对地去耦。
+  最终 6/6 规则通过、退出码 0，由 `TestRealProjectGreen` 锁定。
