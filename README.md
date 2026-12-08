@@ -1,0 +1,137 @@
+# lceda-nilm-agent
+
+> 嘉立创EDA AI 驱动硬件开发工具生态热身赛 · AI Agent 赛道参赛作品
+> NILM 电流采集板「许愿式设计 + 领域契约自检」闭环 Skill
+
+**一句话**：AI 用嘉立创 EDA CLI 画完电流互感器采集板后，本工具在交付前做一道确定性门禁，拦住 ERC/DRC 全绿但上电翻车的领域陷阱（互感器隔离、抗混叠 RC、开尔文采样、幻觉引脚、去耦）。
+
+## 赛题契合
+
+| 赛事硬要求 | 本作品如何满足 |
+| --- | --- |
+| 实质接入 CLI 或 .eprj3 数据 | `lceda_nilm/cli.py` 真实调用 `lceda-pro` 的 `doctor` / `invoke` / `getNetlist('JLCEDA')`；`datasource.py` 解析 `.eprj3` 离线工程 |
+| AI Agent 赛道须接入模型 | SKILL.md 定义 Agent 闭环：模型改图 → 本工具 check → 按退出码自修复，兼容任意模型 Agent |
+| 原创开发 | 赛事期间新建仓库，见 Git 连续提交记录 |
+| 中文 README + 目标验收表 | 本文件 + `docs/ACCEPTANCE.md` |
+| ≥3 个可运行测试案例 | `tests/` 下 7 个 unittest + 3 类工程 fixture，全部可跑 |
+| 演示视频 | `demo/demo.mp4`（110 秒，6 场景完整演示）+ `docs/DEMO_SCRIPT.md` |
+| 连续开发记录 | `docs/DEVLOG.md` + Git commit |
+
+## 快速开始
+
+环境：Node.js 18+、Python 3.9+、嘉立创 EDA 专业版（含 `lceda-pro` CLI）。零第三方 Python 依赖。
+
+```bash
+git clone <your-repo-url> && cd lceda-nilm-agent
+
+# 1) 确认 CLI 端点（需先启动嘉立创 EDA 专业版）
+python -m lceda_nilm doctor
+
+# 2) 生成硬件契约模板，按你的工程编辑
+python -m lceda_nilm init --out hardware-contract.json
+
+# 3) 从真实 EDA 工程读取网表（在已打开原理图的会话）
+python -m lceda_nilm netlist --out netlist.json
+
+# 4) 执行领域门禁检查（退出码 0=通过 1=违规）
+python -m lceda_nilm check netlist.json --contract hardware-contract.json --format md
+
+# 5) 跑全部测试
+python -m unittest discover -s tests -v
+```
+
+无需 EDA 账号也能用离线模式：`python -m lceda_nilm check <.eprj3目录>`。
+
+## 架构
+
+```
+AI Agent（任意模型 / Claude Code / Cursor / WorkBuddy）
+   │ 自然语言改图
+   ▼
+lceda-pro CLI ──invoke──▶ eda.sch_Netlist.getNetlist('JLCEDA')  ─┐
+                                                                ├─▶ Netlist IR
+.eprj3 离线目录 ──parse_eprj3──▶ COMPONENT / NET / WIRE 行 ─────┘
+                                                                │
+                                        ┌───────────────────────┘
+                                        ▼
+                           rules.py 领域规则引擎（6 条，确定性）
+                                        ▼
+                    CheckResult ──▶ JSON / Markdown / HTML 报告 + 退出码
+                                        ▼
+                        Agent 按 fix_hint 自修复，直到退出码 0
+```
+
+## 内置规则
+
+| 规则 | 真实工程陷阱 | 修复建议 |
+| --- | --- | --- |
+| R1 CT 隔离保护 | 二次侧无 TVS/限流，浪涌打穿 ADC | 串限流电阻 + TVS/隔离运放 |
+| R2 抗混叠 RC | ADC 输入无低通，谐波特征被噪声污染 | 串 100Ω~1kΩ + 对地 1nF~100nF C0G |
+| R3 开尔文采样 | 采样电阻未独立走线，功率地压降串入 | SENSE_P/SENSE_N 独立网络 |
+| R4 引脚合法性 | AI 幻觉出不存在的引脚号 | 按数据手册核对，固件同步 |
+| R5 电源去耦 | 电源脚旁无 100nF | 就近放对地电容 |
+| R6 DNP 暗桥 | 调试 0Ω 未删，意外短接总线 | 删除或标 DNP 并从网络移除 |
+
+## 退出码（Agent/CI 可直接消费）
+
+| 码 | 含义 | Agent 动作 |
+| --- | --- | --- |
+| 0 | 全部通过 | 汇报完成 |
+| 1 | 违反硬件契约 | 按 fix_hint 修正后重跑 |
+| 2 | 契约与工程矛盾 | 停下人工确认 |
+| 3 | 文件/环境异常 | 检查路径与 CLI |
+
+## 测试
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+- `tests/fixtures/good.json` — 合规工程，期望退出 0
+- `tests/fixtures/bad_isolation.json` — 互感器无保护，期望 R1 拦截
+- `tests/fixtures/bad_multiple.json` — 抗混叠缺失 + 幻觉引脚 + 开尔文违规，期望 3 条违规
+- 确定性测试：20 次连跑报告 SHA-256 完全一致
+
+## 演示视频
+
+`demo/demo.mp4` 是 110 秒的自动化演示，覆盖 6 个场景：痛点 → CLI 接入 → 从零建工程 → 合规放行 → 违规拦截 → 确定性闭环。画面由 `demo/cockpit.html` 自播放驾驶舱生成，内容基于真实 CLI 运行结果。
+
+复现录制：
+```bash
+cd scripts && python record_demo.py
+```
+（`scripts/recorder.py` 用 mss 抓屏 + imageio-ffmpeg 编码，按真实耗时校正播放速度，避免计时器快进。）
+
+## 目录结构
+
+```
+lceda-nilm-agent/
+├── SKILL.md                  # Agent Skill 声明
+├── README.md
+├── demo/
+│   ├── demo.mp4              # 演示视频（110 秒）
+│   └── cockpit.html          # 自播放演示驾驶舱
+├── scripts/
+│   ├── recorder.py           # 屏幕录制器
+│   └── record_demo.py        # 一键录制
+├── lceda_nilm/
+│   ├── model.py              # Netlist IR 数据模型
+│   ├── rules.py              # 领域规则引擎（核心）
+│   ├── datasource.py         # JLCEDA/nets/.eprj3 三种数据源适配
+│   ├── cli.py                # lceda-pro CLI 真实接入层
+│   ├── report.py             # JSON/MD/HTML 报告
+│   └── __main__.py           # 命令行入口
+├── tests/                    # 7 个单元测试 + 3 类 fixture
+├── references/               # CLI 配方 + NILM 设计规范
+└── docs/                     # 验收表 + 演示脚本 + 开发日志
+```
+
+## 已知边界
+
+- 云端建工程 API 需要 EDA 账号登录；未登录时用离线 `.eprj3` 解析路径，功能完整。
+- 规则检查是确定性兜底，不替代 ERC/DRC，也不做仿真；温升/噪声/保护速度需样机实测。
+- 契约中的网络名、引脚白名单需按实际工程填写，默认值为模板示例。
+
+## 许可
+
+MIT
