@@ -39,10 +39,44 @@ def parse_jlceda_netlist(data: Dict[str, Any], source: str = "cli:JLCEDA") -> Ne
     nl = Netlist(source=source)
     net_map: Dict[str, List[PinRef]] = {}
 
-    comps = _get(data, "components", "Components", default=[]) or []
-    for comp in comps:
-        if not isinstance(comp, dict):
-            continue
+    raw_comps = _get(data, "components", "Components", default=[]) or {}
+
+    # 真实 JLCEDA 网表（lceda-pro getNetlist('JLCEDA') v4.1）结构：
+    #   components: { "<uniqueId>": { props:{Designator,Value,Device,Footprint,...},
+    #                                  pinInfoMap:{ "<pinId>": {number,net,name,...} } }, ... }
+    # 早期/导出版本可能是数组：[{ designator, properties, pins:[{pinNumber,net}] }]
+    # 两种都要支持，否则真实 CLI 数据会被解析成 0 —— 那"实质接入"就是假的。
+    if isinstance(raw_comps, dict):
+        entries = []
+        for unique_id, comp in raw_comps.items():
+            if not isinstance(comp, dict):
+                continue
+            props = comp.get("props", {}) or {}
+            if not isinstance(props, dict):
+                props = {}
+            pim = comp.get("pinInfoMap", {}) or {}
+            pins = []
+            if isinstance(pim, dict):
+                for pin_id, pin in pim.items():
+                    if not isinstance(pin, dict):
+                        continue
+                    pins.append({
+                        "pinNumber": _get(pin, "number", "pinNumber", "name"),
+                        "net": _get(pin, "net", "netName"),
+                        "primitiveId": pin_id,
+                    })
+            entries.append({
+                "designator": _get(props, "Designator", "designator"),
+                "value": _get(props, "Value", "value"),
+                "device": _get(props, "Device", "DeviceName"),
+                "footprint": _get(props, "Footprint", "FootprintName"),
+                "pins": pins,
+                "uniqueId": unique_id,
+            })
+    else:
+        entries = [c for c in raw_comps if isinstance(c, dict)]
+
+    for comp in entries:
         des = _norm(_get(comp, "designator", "ref", "Ref", "reference"))
         props = _get(comp, "properties", default={}) or {}
         if not isinstance(props, dict):
@@ -65,7 +99,7 @@ def parse_jlceda_netlist(data: Dict[str, Any], source: str = "cli:JLCEDA") -> Ne
                 continue
             net_map.setdefault(net_name, []).append(
                 PinRef(designator=des, pin_number=pin_no,
-                       primitive_id=_norm(_get(pin, "primitiveId", "primitive_id")))
+                       primitive_id=_norm(_get(pin, "primitiveId")))
             )
 
         if des:
