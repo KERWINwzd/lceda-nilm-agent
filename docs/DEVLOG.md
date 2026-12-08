@@ -40,6 +40,12 @@
 - 排障：录屏线程丢帧（改流式单线程）、Edge 弹窗污染（独立 user-data-dir + 禁同步/扩展）、播放快进（按真实耗时 setpts 校正）、焦点被 WorkBuddy 抢占（录制期间不调用工具）。
 - 最终交付 `demo/demo.mp4`：110 秒 / 1280×720 / H.264，6 场景按正常时间轴完整覆盖，画面干净。
 
+## 2026-12-08（深夜）— GitHub 开源交付
+
+- 用 gh CLI（已登录账号 KERWINwzd，token 含 repo 权限）创建公开仓库 `KERWINwzd/lceda-nilm-agent`。
+- git over HTTPS 在本机代理下反复失败（schannel TLS 中断 / 502 / HTTP2 framing），改用 GitHub Contents API 逐文件上传：25 个文件全部到位（含 867KB 演示视频）。
+- 通过 API 验证：仓库公开、HTTP 200、README 内容正确、视频大小正确。
+- 将 README 与 cockpit.html 中的占位链接替换为正式仓库地址。
+
 ## 后续计划
 - [ ] 视官方公布的评分权重调整规则优先级与文档。
-- [ ] 推送 GitHub 公开仓库（本机 github.com 直连不稳定，需换源/代理）。
