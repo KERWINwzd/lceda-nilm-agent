@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>lceda-nilm-agent · 赛事演示</title>
+<style>
+  :root{
+    --bg:#0d1117; --panel:#161b22; --border:#30363d; --fg:#e6edf3;
+    --muted:#8b949e; --accent:#58a6ff; --green:#3fb950; --red:#f85149;
+    --amber:#d29922; --code:#0a0e14;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);
+    font-family:"Microsoft YaHei",-apple-system,Segoe UI,sans-serif;overflow:hidden}
+  .wrap{max-width:1500px;margin:0 auto;height:100%;padding:36px 56px;display:flex;flex-direction:column}
+  header{display:flex;align-items:baseline;gap:20px;border-bottom:1px solid var(--border);padding-bottom:18px}
+  header h1{font-size:30px;margin:0;font-weight:700}
+  header .tag{color:var(--accent);font-size:15px;border:1px solid var(--accent);
+    padding:3px 12px;border-radius:20px}
+  header .sub{margin-left:auto;color:var(--muted);font-size:15px}
+  .stage{flex:1;display:flex;flex-direction:column;justify-content:center;min-height:0}
+  .scene{display:none;animation:fade .4s ease}
+  .scene.active{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .kicker{color:var(--accent);font-size:17px;letter-spacing:2px;font-weight:600;margin-bottom:14px}
+  .scene h2{font-size:40px;margin:0 0 22px;line-height:1.3}
+  .narr{font-size:20px;line-height:1.8;color:#c9d1d9;max-width:1150px}
+  .narr b{color:var(--fg)}
+  .red{color:var(--red)} .green{color:var(--green)} .amber{color:var(--amber)} .blue{color:var(--accent)}
+  .term{background:var(--code);border:1px solid var(--border);border-radius:10px;
+    padding:20px 24px;margin-top:24px;font-family:Consolas,"SF Mono",monospace;font-size:17px;
+    line-height:1.7;max-width:1250px}
+  .term .prompt{color:var(--green)}
+  .term .cmd{color:var(--fg)}
+  .term .out{color:var(--muted);white-space:pre-wrap}
+  .term .ok{color:var(--green)} .term .bad{color:var(--red)}
+  .cards{display:flex;gap:20px;margin-top:26px;flex-wrap:wrap}
+  .card{background:var(--panel);border:1px solid var(--border);border-radius:10px;
+    padding:20px 24px;min-width:230px}
+  .card .t{font-size:15px;color:var(--muted);margin-bottom:10px}
+  .card .v{font-size:26px;font-weight:700}
+  .rule{display:inline-block;background:#1f2937;border:1px solid var(--border);border-radius:6px;
+    padding:6px 14px;margin:6px 8px 0 0;font-family:Consolas,monospace;font-size:16px}
+  .rule.hit{background:#3d1418;border-color:var(--red);color:#ffb3ae}
+  .flow{display:flex;align-items:center;gap:14px;margin-top:30px;flex-wrap:wrap}
+  .flow .node{background:var(--panel);border:1px solid var(--accent);border-radius:8px;
+    padding:16px 22px;font-size:18px}
+  .flow .arr{color:var(--accent);font-size:24px}
+  footer{border-top:1px solid var(--border);padding-top:16px;color:var(--muted);
+    font-size:15px;display:flex;justify-content:space-between}
+  .progress{height:3px;background:var(--border);border-radius:2px;overflow:hidden;margin-top:8px}
+  .progress i{display:block;height:100%;background:var(--accent);width:0;transition:width .3s linear}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>lceda-nilm-agent</h1>
+    <span class="tag">嘉立创EDA AI硬件开发工具生态热身赛</span>
+    <span class="sub">NILM 电流采集板 · 许愿式设计 + 领域契约自检</span>
+  </header>
+
+  <div class="stage" id="stage">
+
+    <!-- 1 痛点 -->
+    <div class="scene active" data-dur="14">
+      <div class="kicker">场景 1 · 痛点</div>
+      <h2>ERC / DRC 全绿 <span class="red">≠</span> 上电安全</h2>
+      <div class="narr">
+        AI 用嘉立创 EDA 画电流互感器采集板，网表和 DRC 都过了，
+        但 <b class="red">互感器二次侧忘了 TVS</b>、<b class="red">ADC 忘了抗混叠 RC</b>、
+        AI 还编出一个<b class="red">不存在的 GPIO22</b>。<br>
+        这些都不会触发 ERC/DRC 报错——但板子打回来就是废板。<br><br>
+        我们做一个给 AI 兜底的<span class="blue">确定性硬件契约门禁</span>，
+        像编译器一样，在交付前把领域陷阱挡住。
+      </div>
+      <div class="flow">
+        <div class="node">AI 改图</div><div class="arr">→</div>
+        <div class="node">ERC / DRC 绿</div><div class="arr">→</div>
+        <div class="node red">上电翻车</div><div class="arr">→</div>
+        <div class="node green">本工具门禁拦截</div>
+      </div>
+    </div>
+
+    <!-- 2 CLI 接入 -->
+    <div class="scene" data-dur="16">
+      <div class="kicker">场景 2 · 真实接入 CLI</div>
+      <h2>先确认嘉立创 EDA 端点连通</h2>
+      <div class="narr">不是预设结果，是真实调用 <b>lceda-pro</b> 命令行，读取编辑器端点状态。</div>
+      <div class="term">
+        <span class="prompt">$</span> <span class="cmd">python -m lceda_nilm doctor</span><br>
+        <span class="out">{
+  "endpoint": "JLCEDAProcd53961b",
+  <span class="ok">"connected": true</span>,
+  "bridgeVersion": "4.1.105.0339a6cd",
+  <span class="ok">"versionMatch": true</span>
+}
+端点已连接</span>
+      </div>
+      <div class="cards">
+        <div class="card"><div class="t">CLI 版本</div><div class="v green">4.1.105</div></div>
+        <div class="card"><div class="t">端点状态</div><div class="v green">connected</div></div>
+        <div class="card"><div class="t">接入方式</div><div class="v blue">真实调用</div></div>
+      </div>
+    </div>
+
+    <!-- 3 从零建工程 -->
+    <div class="scene" data-dur="20">
+      <div class="kicker">场景 3 · 从零许愿式生成工程</div>
+      <h2>一条命令链，真实建出工程 / 板子 / 原理图 / 图页</h2>
+      <div class="narr">登录账号后，通过 CLI 调用原生 API：搜索立创器件 → 放置元件 → 生成网表。全过程不碰 EDA 界面。</div>
+      <div class="term">
+        <span class="prompt">$</span> <span class="cmd">lceda-pro invoke --session &lt;sid&gt; --code "...createProject('NILM_Demo')..."</span><br>
+        <span class="out">→ project uuid: <span class="ok">d04c8af9851c464d8018697177275916</span></span><br>
+        <span class="prompt">$</span> <span class="cmd">... createBoard() / createSchematic() / createSchematicPage()</span><br>
+        <span class="out">→ Board1 / Schematic1 / 图页 P1 <span class="ok">已就绪</span></span><br>
+        <span class="prompt">$</span> <span class="cmd">... lib_Device.search('0402')</span><br>
+        <span class="out">→ <span class="ok">3 个真实器件</span>，含立创 C9900015844</span><br>
+        <span class="prompt">$</span> <span class="cmd">... sch_SourcePrimitiveComponent.add({designator:'R1', Value:'470R'})</span><br>
+        <span class="out">→ 放置成功 <span class="ok">R1</span>（带真实立创编号）</span>
+      </div>
+    </div>
+
+    <!-- 4 合规放行 -->
+    <div class="scene" data-dur="17">
+      <div class="kicker">场景 4 · 合规工程放行</div>
+      <h2>设计正确的采集板，6 条规则全过</h2>
+      <div class="term">
+        <span class="prompt">$</span> <span class="cmd">python -m lceda_nilm check good.json --contract contract.json --format md</span><br>
+        <span class="out">结论：<span class="ok">PASS</span>　规则总数 6，通过 6，违规 0</span><br>
+        <span class="out">R1 CT隔离保护　　<span class="ok">✓</span>　R2 抗混叠RC　　<span class="ok">✓</span></span><br>
+        <span class="out">R3 开尔文采样　　<span class="ok">✓</span>　R4 引脚合法性　<span class="ok">✓</span></span><br>
+        <span class="out">R5 电源去耦　　　<span class="ok">✓</span>　R6 DNP暗桥　　 <span class="ok">✓</span></span><br>
+        <span class="out">退出码 <span class="ok">0</span> → Agent 可以放心交付</span>
+      </div>
+      <div class="cards">
+        <div class="card"><div class="t">规则通过</div><div class="v green">6 / 6</div></div>
+        <div class="card"><div class="t">退出码</div><div class="v green">0</div></div>
+        <div class="card"><div class="t">结论</div><div class="v green">PASS</div></div>
+      </div>
+    </div>
+
+    <!-- 5 违规拦截 -->
+    <div class="scene" data-dur="22">
+      <div class="kicker">场景 5 · 违规工程拦截</div>
+      <h2>换成 AI 常犯错的工程，立刻定位三个陷阱</h2>
+      <div class="term">
+        <span class="prompt">$</span> <span class="cmd">python -m lceda_nilm check bad_multiple.json --contract contract.json --format md</span><br>
+        <span class="out">结论：<span class="bad">VIOLATION</span>　规则 6，通过 3，违规 3</span><br><br>
+        <span class="bad">R2_ANTIALIASING_RC</span>　ADC 采样网络缺少抗混叠 RC<br>
+        <span class="out">　 修复：串 100Ω~1kΩ 电阻 + 对地 1nF~100nF C0G 电容</span><br>
+        <span class="bad">R3_SENSE_KELVIN</span>　采样电阻未用独立开尔文网络<br>
+        <span class="out">　 修复：两端分别接 SENSE_P / SENSE_N</span><br>
+        <span class="bad">R4_PIN_LEGALITY</span>　引脚 U1.22 不在合法引脚集内<br>
+        <span class="out">　 修复：核对数据手册，用真实引脚号替换</span><br><br>
+        <span class="out">退出码 <span class="bad">1</span> → Agent 按 fix_hint 自动改到通过</span>
+      </div>
+      <div>
+        <span class="rule hit">R2 抗混叠</span><span class="rule hit">R3 开尔文</span>
+        <span class="rule hit">R4 幻觉引脚</span><span class="rule">R1 ✓</span>
+        <span class="rule">R5 ✓</span><span class="rule">R6 ✓</span>
+      </div>
+    </div>
+
+    <!-- 6 确定性 + 闭环 -->
+    <div class="scene" data-dur="18">
+      <div class="kicker">场景 6 · 确定性与闭环</div>
+      <h2>可复现、可验证，装进 AI 闭环</h2>
+      <div class="term">
+        <span class="prompt">$</span> <span class="cmd">python -m unittest discover -s tests -v</span><br>
+        <span class="out">test_all_pass ... <span class="ok">ok</span></span><br>
+        <span class="out">test_r1_fires ... <span class="ok">ok</span></span><br>
+        <span class="out">test_multiple_violations ... <span class="ok">ok</span></span><br>
+        <span class="out">test_stable_hash（20次连跑）... <span class="ok">ok</span></span><br>
+        <span class="out">Ran 7 tests — <span class="ok">OK</span></span>
+      </div>
+      <div class="flow">
+        <div class="node">AI 改 .eprj3</div><div class="arr">→</div>
+        <div class="node">check 自检</div><div class="arr">→</div>
+        <div class="node">退出码 0/1/2/3</div><div class="arr">→</div>
+        <div class="node green">自修复到通过</div>
+      </div>
+      <div class="narr" style="margin-top:22px">
+        20 次连跑报告 SHA-256 完全一致，零第三方依赖、离线可复现。<br>
+        <b class="blue">给硬件开发装一个编译器</b> —— 这就是 lceda-nilm-agent。
+      </div>
+    </div>
+
+  </div>
+
+  <footer>
+    <span>开源仓库：github.com/&lt;your-name&gt;/lceda-nilm-agent</span>
+    <span id="clock">00:00</span>
+  </footer>
+  <div class="progress"><i id="bar"></i></div>
+</div>
+
+<script>
+const scenes=[...document.querySelectorAll('.scene')];
+const total=scenes.reduce((a,s)=>a+ +s.dataset.dur,0);
+let idx=0,elapsed=0,last=performance.now();
+const bar=document.getElementById('bar'),clock=document.getElementById('clock');
+function fmt(s){s=Math.floor(s);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
+function show(i){scenes.forEach((s,k)=>s.classList.toggle('active',k===i))}
+show(0);
+function tick(now){
+  const dt=(now-last)/1000;last=now;elapsed+=dt;
+  let acc=0,cur=0;
+  for(let i=0;i<scenes.length;i++){acc+=+scenes[i].dataset.dur;if(elapsed<acc){cur=i;break}cur=i}
+  if(cur!==idx){idx=cur;show(idx)}
+  bar.style.width=Math.min(100,elapsed/total*100)+'%';
+  clock.textContent=fmt(elapsed)+' / '+fmt(total);
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>
