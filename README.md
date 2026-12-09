@@ -14,7 +14,7 @@
 | 多模型兼容性加分 | 3 类协议族覆盖报名 10 家厂商，同一任务实测，`docs/COMPAT_MATRIX.md`（即 COMPAT_MATRIX）+ `demo/cross_model_evidence.json`，详见 `docs/CROSS_MODEL.md` |
 | 原创开发 | 赛事期间新建仓库，见 Git 连续提交记录 |
 | 中文 README + 目标验收表 | 本文件 + `docs/ACCEPTANCE.md` |
-| ≥3 个可运行测试案例 | `tests/` 下 26 个 unittest + 多类工程 fixture，全部可跑 |
+| ≥3 个可运行测试案例 | `tests/` 下 30 个 unittest + 多类工程 fixture，全部可跑 |
 | 演示视频 | `demo/demo.mp4`（110 秒，6 场景完整演示）+ `docs/DEMO_SCRIPT.md` |
 | 连续开发记录 | `docs/DEVLOG.md` + Git commit |
 
@@ -74,7 +74,7 @@ lceda-pro CLI ──invoke──▶ eda.sch_Netlist.getNetlist('JLCEDA')  ─┐
 
 - **同一任务**：所有厂商共用一份 System Prompt、工具定义与退出码语义；
 - **实测证据**：10 家 × 8 维矩阵见 `docs/COMPAT_MATRIX.md`，结构化记录见 `demo/cross_model_evidence.json`；
-- **真实性**：协议/工具/闭环为离线回放实测；DeepSeek 已通过 WorkBuddy 会话接力取得真实运行证据（矩阵 D8=`RUN-PROVED`），其余厂商无 Key 时明确标 `NO-KEY`、不伪造；
+- **真实性**：协议/工具/闭环为离线回放实测；DeepSeek 环境检出身份（`RUN-PROVED`）、通义 Qwen4-Max 会话声明身份（`RUN-CLAIMED`），两者闭环均真实 `[1,0]` 但证据强度分级标注，其余厂商无 Key 时标 `NO-KEY`、不伪造；
 - **一键复现**：`python scripts/run_cross_model.py`；详细说明见 `docs/CROSS_MODEL.md`。
 - **DeepSeek 会话接力（已完成）**：在 DeepSeek 会话运行 `python scripts/prove_model_run.py --expect-model deepseek`，产出 `demo/deepseek_run_evidence.json`（模型 `deepseek-v4.1-flash`，退出码 `[1,0]`）；手册见 `docs/DEEPSEEK_RUNBOOK.md`。
 
@@ -155,7 +155,7 @@ lceda-nilm-agent/
 │   ├── audit.py              # 兼容性审计 → 矩阵
 │   ├── live.py               # 填 Key 后真实在线调用（零依赖）
 │   └── report.py             # 矩阵 Markdown + 证据 JSON
-├── tests/                    # 26 个单元测试 + 多类 fixture
+├── tests/                    # 30 个单元测试 + 多类 fixture
 ├── references/               # CLI 配方 + NILM 设计规范
 └── docs/                     # 验收表 + 演示脚本 + 开发日志 + 跨模型方案
 ```
