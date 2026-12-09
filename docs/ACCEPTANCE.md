@@ -13,7 +13,7 @@
 | A6 | 多重违规被精确定位 | `check tests/fixtures/bad_multiple.json` | 退出码 1，含 R2/R3/R4 违规+修复建议 | ✅ 已验证 |
 | A7 | 确定性可复现 | `python -m unittest ... TestDeterminism` | 20 次报告 SHA-256 一致 | ✅ 已验证 |
 | A8 | 三类报告输出 | `--format json/md/html` | 三种格式均正常生成 | ✅ 已验证 |
-| A9 | 单元测试全覆盖 | `python -m unittest discover -s tests -v` | 26 tests OK（含 13 个跨模型/取证测试） | ✅ 已验证 |
+| A9 | 单元测试全覆盖 | `python -m unittest discover -s tests -v` | 30 tests OK（含跨模型/取证/语法兼容测试） | ✅ 已验证 |
 | A10 | Agent 闭环接入 | SKILL.md 定义退出码自修复流程 + lceda-pro --mcp stdio | 任意模型 Agent 可消费退出码 | ✅ 已就绪 |
 | A11 | 连续开发记录 | `docs/DEVLOG.md` + Git log | 从启动阶段逐条记录 | ✅ 进行中 |
 | A12 | 演示视频 | `demo/demo.mp4` + `docs/DEMO_SCRIPT.md` | 110 秒 / 1280×720 / 6 场景完整覆盖，画面干净无弹窗 | ✅ 已录制 |
@@ -24,6 +24,7 @@
 | A17 | 多模型兼容加分 | `python scripts/run_cross_model.py` | 10 家厂商 × 7 离线维全 PASS，退出码序列一致 `[1,0]`，矩阵+证据落盘 | ✅ 已实测 |
 | A18 | 在线调用诚实性 | `python -m model_adapter live deepseek`（无 Key） | 返回 SKIP、不发网络请求、不伪造结果 | ✅ 已验证 |
 | A19 | DeepSeek 会话接力取证 | `demo/deepseek_run_evidence.json` + 矩阵 D8=RUN-PROVED | 模型 `deepseek-v4.1-flash`、会话 `6171f261…`、退出码 [1,0]、model_id_matched=true | ✅ 已实测 |
+| A20 | 通义会话分级取证 | `demo/qwen_run_evidence.json` + `demo/qwen_session_statement.json` | 闭环真实 [1,0]；环境无标识如实记 false，身份靠会话声明 → D8=RUN-CLAIMED，不虚报 PROVED | ✅ 已实测 |
 
 ## 环境实测记录（2026-12-08）
 
