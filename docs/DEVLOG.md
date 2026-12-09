@@ -79,7 +79,25 @@
   PNG zip 解包得 P1/P2 PNG；目视确认图纸非空、C1/C2/C3 与 U1 及网络标签完整、无短路。
 - 更新 README / ACCEPTANCE（新增 A15 R7、A16 导出可复现）/ 本 DEVLOG。
 
+## 2026-12-09（20:00）— 跨模型适配层 + 兼容性矩阵（报名加分项）
+
+**阶段 10：对接赛事报名"计划接入的全球模型厂商"（最多 10 家，兼容性加分）**
+- 用户选择方案 B（不依赖 API Key）：先做模型无关适配层 + 离线回放验证 + 多模型 Prompt 审查 + 兼容性矩阵。
+- 新建 `model_adapter/` 包：`contract.py`（模型无关 IR：工具定义/退出码/System Prompt）、
+  `providers.py`（10 家厂商注册表 + 3 类协议族）、`adapters.py`（openai/anthropic/gemini 渲染与解析）、
+  `replay.py`（离线闭环回放，真实调用规则引擎）、`audit.py`（8 维审计）、
+  `live.py`（填 Key 后标准库 urllib 真实在线调用）、`report.py`（矩阵 Markdown + 证据 JSON）。
+- 10 家厂商映射到 3 类协议族：openai 8 家（DeepSeek/OpenAI/通义/豆包/Kimi/智谱/混元/文心）、
+  anthropic 1 家（Claude）、gemini 1 家（Gemini）。统一 IR 保证语义等价。
+- 真实性边界：D1–D7 离线回放实测（各家线格式经真实 adapter 解析，工具执行真实调用
+  load_netlist+run_checks，退出码 1→0 闭环成立）；D8 在线调用无 Key 则 SKIP，不伪造。
+- 修复两处审计 bug：`AuditRow.max_offline_score` 缺失；Claude 的 D2 判定因 or 链访问空 messages 抛异常。
+- 新增 11 个适配层测试，全套 **24/24 测试通过**；10 家回放退出码序列一致 `[1,0]`，
+  矩阵 10 家 × 7 维全 PASS；产物 `docs/COMPAT_MATRIX.md` + `demo/cross_model_evidence.json`。
+- 一键脚本 `scripts/run_cross_model.py`；文档 `docs/CROSS_MODEL.md`；README/ACCEPTANCE 同步更新。
+
 ## 后续计划
 - [ ] 视官方公布的评分权重调整规则优先级与文档。
+- [ ] （可选）提供任一厂商 API Key，跑 `model_adapter live` 补在线实测证据，让 D8 从 NO-KEY 变 PASS。
 - [ ] 可选：真人出镜解说视频补录 / 云端工程导出到本地 / 按赛事通知补齐提交材料。
 - [ ] 可选：整理原理图画布布局（当前器件集中在左下角，不影响网表正确性）。
