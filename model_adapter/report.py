@@ -28,8 +28,8 @@ def matrix_markdown(rows: List[AuditRow]) -> str:
         "",
         "**证据真实性边界**：D1–D7 是离线回放实测——工具调用按各家真实线格式书写并经真实适配器解析，",
         "工具执行调用真实规则引擎（违规工程退出码 1 → 按 fix_hint 修正 → 合规工程退出码 0）。",
-        "D8 仅表示 API Key 就绪状态：未填 Key 时标记 `NO-KEY`，**不声称已在线实测、不伪造返回**。",
-        "填 Key 后运行 `python -m model_adapter live <厂商>` 即可补在线证据。",
+        "D8 = `RUN-PROVED` 表示在目标模型的 WorkBuddy 会话中运行 `scripts/prove_model_run.py` 产生的真实证据",
+        "（证据文件经严格校验：model_id_matched + loop_ok + 退出码 [1,0]）；`NO-KEY` 表示尚未实测、**不伪造**。",
         "",
         "## 维度定义",
         "",
@@ -59,16 +59,31 @@ def matrix_markdown(rows: List[AuditRow]) -> str:
         "",
         f"- 10 家厂商退出码序列均一致：`[1, 0]`（违规检出 → 修正 → 全绿）",
         f"- 离线满分厂商：{s['offline_full_score_vendors']}/{s['vendors']}",
-        f"- 已配置 API Key：{', '.join(s['key_configured']) if s['key_configured'] else '无（在线调用待补）'}",
+        f"- 真实模型运行实测（RUN-PROVED）：{', '.join(s['real_run_proved']) if s['real_run_proved'] else '无（待会话接力取证）'}",
         f"- 同一任务：`check(bad_multiple.json, contract.json)` → 违规 R2/R3/R4 → `check(good.json, contract.json)` → PASS",
         "",
-        "## 如何补在线证据",
+    ]
+    # 列出真实运行证据的文件与模型身份
+    proved = [r for r in rows if r.run_evidence]
+    if proved:
+        head += ["### 真实运行证据明细", ""]
+        for r in proved:
+            e = r.run_evidence
+            head.append(
+                f"- **{r.provider.name}**：模型 `{e['model_id']}`，会话 `{e['session_id']}`，"
+                f"取证时间 `{e['captured_at']}`，证据 `{e['file']}`"
+            )
+        head.append("")
+    head += [
+        "## 如何补其它厂商的实测证据",
         "",
-        "```bash",
-        "export DEEPSEEK_API_KEY=sk-xxx     # 以 DeepSeek 为例",
-        "python -m model_adapter live deepseek",
-        "python -m model_adapter live --all # 实测所有已配置 Key 的厂商",
-        "```",
+        "两种途径，均无需伪造：",
+        "",
+        "1. **会话接力（推荐，用 WorkBuddy 积分，无需 API Key）**：把会话模型切到目标模型后运行",
+        "   `python scripts/prove_model_run.py --expect-model <厂商key>`，产出 `demo/<厂商key>_run_evidence.json`；",
+        "   再跑 `python -m model_adapter matrix` 即会识别为 RUN-PROVED。详见 `docs/DEEPSEEK_RUNBOOK.md`。",
+        "2. **在线 API（需自备 Key）**：`export DEEPSEEK_API_KEY=sk-xxx` 后",
+        "   `python -m model_adapter live deepseek`。",
         "",
         f"> 生成日期：{date.today().isoformat()}",
         "",
