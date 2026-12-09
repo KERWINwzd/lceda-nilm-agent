@@ -8,16 +8,20 @@
   D5 退出码闭环      - 违规(1)→修正→全绿(0) 是否成立
   D6 fix_hint 可读   - 违规报告是否带可执行的修复建议
   D7 工具结果回灌    - 结果能否按该族格式回灌给模型
-  D8 在线调用        - 是否填了 API Key 可做真机调用（无 Key = READY，不伪造）
+  D8 真实模型运行    - RUN-PROVED(会话接力实测) / READY(Key就绪) / NO-KEY
 
-注意诚实边界：D1-D7 是离线回放实测（协议+工具+闭环真实执行），
-D8 仅表示"填 Key 即可调用"的就绪状态，未填 Key 时不声称已在线实测。
+注意诚实边界：D1-D7 是离线回放实测（协议+工具+闭环真实执行）。
+D8 的 RUN-PROVED 仅当 demo/<厂商>_run_evidence.json 中 model_id_matched=true
+且 loop_ok=true 时才置位——该证据由用户在切换到目标模型的 WorkBuddy 会话中
+运行 scripts/prove_model_run.py 真实产生；否则 READY/NO-KEY，绝不伪造。
 """
 from __future__ import annotations
 
+import glob
+import json
 import os
 from dataclasses import dataclass, field
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 
 from .adapters import render_tools, system_instruction, tool_result_message
 from .contract import TOOLS, build_system_prompt
@@ -33,6 +37,7 @@ class AuditRow:
     dims: Dict[str, str] = field(default_factory=dict)
     exit_sequence: List[int] = field(default_factory=list)
     violation_ids: List[str] = field(default_factory=list)
+    run_evidence: Optional[Dict[str, Any]] = None
 
     @property
     def max_offline_score(self) -> int:
@@ -54,6 +59,7 @@ class AuditRow:
             "max_offline_score": 7,
             "exit_sequence": self.exit_sequence,
             "violation_ids": self.violation_ids,
+            "run_evidence": self.run_evidence,
         }
 
 
@@ -65,12 +71,43 @@ DIM_NAMES = {
     "D5": "退出码闭环",
     "D6": "fix_hint 可读",
     "D7": "工具结果回灌",
-    "D8": "在线调用(Key 就绪)",
+    "D8": "真实模型运行(RUN-PROVED=会话接力实测)",
 }
 
 
 def _yn(cond: bool) -> str:
     return "PASS" if cond else "FAIL"
+
+
+def find_run_evidence(provider_key: str) -> Optional[Dict[str, Any]]:
+    """查找某厂商的会话接力运行证据，严格校验后才认可。
+
+    证据文件名约定：demo/<provider_key>_run_evidence.json
+    真实性校验：claimed_model 匹配 provider key、model_id_matched=true、loop_ok=true、
+    退出码序列为 [1,0]。任一不满足则不认可。
+    """
+    demo_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "demo")
+    for path in glob.glob(os.path.join(demo_dir, "*_run_evidence.json")):
+        try:
+            with open(path, encoding="utf-8") as f:
+                ev = json.load(f)
+        except (OSError, json.JSONDecodeError):
+            continue
+        if ev.get("kind") != "model-run-evidence":
+            continue
+        if str(ev.get("claimed_model", "")).lower() != provider_key.lower():
+            continue
+        if not ev.get("model_id_matched") or not ev.get("loop_ok"):
+            continue
+        if ev.get("exit_sequence") != [1, 0]:
+            continue
+        return {
+            "file": os.path.relpath(path, os.path.dirname(demo_dir)).replace("\\", "/"),
+            "model_id": ev.get("model_identity", {}).get("env", {}).get("CODEBUDDY_CURRENT_MODEL_ID", ""),
+            "session_id": ev.get("model_identity", {}).get("session_id", ""),
+            "captured_at": ev.get("model_identity", {}).get("captured_at", ""),
+        }
+    return None
 
 
 def audit_provider(provider: Provider) -> AuditRow:
@@ -137,9 +174,14 @@ def audit_provider(provider: Provider) -> AuditRow:
     except Exception:  # noqa: BLE001
         row.dims["D7"] = "FAIL"
 
-    # D8: 是否配置了 Key（只报告就绪，不声称已在线实测）
-    configured = bool(os.environ.get(provider.env_key))
-    row.dims["D8"] = "READY" if configured else "NO-KEY"
+    # D8: 真实模型运行证据优先；其次 API Key 就绪状态
+    evidence = find_run_evidence(provider.key)
+    if evidence:
+        row.dims["D8"] = "RUN-PROVED"
+        row.run_evidence = evidence
+    else:
+        configured = bool(os.environ.get(provider.env_key))
+        row.dims["D8"] = "READY" if configured else "NO-KEY"
 
     return row
 
@@ -158,6 +200,7 @@ def summary(rows: List[AuditRow]) -> Dict[str, Any]:
         "vendors": total,
         "protocols": protocol_cov,
         "all_offline_pass": all_offline,
+        "real_run_proved": [r.provider.key for r in rows if r.dims["D8"] == "RUN-PROVED"],
         "key_configured": [r.provider.key for r in rows if r.dims["D8"] == "READY"],
         "offline_full_score_vendors": sum(
             1 for r in rows if r.offline_score == r.max_offline_score),
