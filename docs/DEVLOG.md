@@ -96,6 +96,20 @@
   矩阵 10 家 × 7 维全 PASS；产物 `docs/COMPAT_MATRIX.md` + `demo/cross_model_evidence.json`。
 - 一键脚本 `scripts/run_cross_model.py`；文档 `docs/CROSS_MODEL.md`；README/ACCEPTANCE 同步更新。
 
+## 2026-12-09（20:26）— 收敛到 DeepSeek 单模型 + WorkBuddy 会话接力取证
+
+- 用户决定不接 10 家在线 API（消耗太大），改用 WorkBuddy 积分切到 DeepSeek 单模型验证。
+- 探查：WorkBuddy 无"直接调用指定模型"的 API 通道（`workbuddy_cloud_service` 仅给网站/小程序后端，
+  `connect_cloud_service` 仅多模态）；会话模型由用户在界面切换，助手无法自行切换。
+- 关键机制：会话环境有 `CODEBUDDY_CURRENT_MODEL_ID`（当前 `hy4flash-free`），切换模型后会变——
+  可作"模型身份证据"，无需 API Key。
+- 新增 `scripts/prove_model_run.py`：读取会话模型身份 + 真实跑闭环（check 违规→fix_hint→check 合规，
+  退出码 [1,0]）+ 生成带模型身份/会话 ID/时间戳/真实工具输出的证据 JSON；
+  `--expect-model deepseek` 未匹配时如实报 false，不伪造。
+- 新增 `docs/DEEPSEEK_RUNBOOK.md`：三条路径（A 一条命令取证最省积分 / B 模型自主调用工具最强证据 /
+  C 并入矩阵），用户切到 DeepSeek 后照做即可。
+- 新增 1 个取证测试（共 25 个测试全过）。README 同步。
+
 ## 后续计划
 - [ ] 视官方公布的评分权重调整规则优先级与文档。
 - [ ] （可选）提供任一厂商 API Key，跑 `model_adapter live` 补在线实测证据，让 D8 从 NO-KEY 变 PASS。
