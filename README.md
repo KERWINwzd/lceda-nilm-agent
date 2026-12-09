@@ -54,7 +54,7 @@ lceda-pro CLI ──invoke──▶ eda.sch_Netlist.getNetlist('JLCEDA')  ─┐
                                                                 │
                                         ┌───────────────────────┘
                                         ▼
-                           rules.py 领域规则引擎（6 条，确定性）
+                           rules.py 领域规则引擎（7 条，确定性）
                                         ▼
                     CheckResult ──▶ JSON / Markdown / HTML 报告 + 退出码
                                         ▼
@@ -71,6 +71,7 @@ lceda-pro CLI ──invoke──▶ eda.sch_Netlist.getNetlist('JLCEDA')  ─┐
 | R4 引脚合法性 | AI 幻觉出不存在的引脚号 | 按数据手册核对，固件同步 |
 | R5 电源去耦 | 电源脚旁无 100nF | 就近放对地电容 |
 | R6 DNP 暗桥 | 调试 0Ω 未删，意外短接总线 | 删除或标 DNP 并从网络移除 |
+| R7 电容短接 | 电容两端接到同一网络，等于没接 | 两端必须分接不同网络（如 3V3 与 GND） |
 
 ## 退出码（Agent/CI 可直接消费）
 
@@ -90,7 +91,9 @@ python -m unittest discover -s tests -v
 - `tests/fixtures/good.json` — 合规工程，期望退出 0
 - `tests/fixtures/bad_isolation.json` — 互感器无保护，期望 R1 拦截
 - `tests/fixtures/bad_multiple.json` — 抗混叠缺失 + 幻觉引脚 + 开尔文违规，期望 3 条违规
-- 确定性测试：20 次连跑报告 SHA-256 完全一致
+- 电容短接（R7）：`test_r7_custom_short` 构造两端同网的电容必须拦截；真实工程 C2 曾因两端都接 3V3 被 R7 抓出，修复为 1→3V3 / 2→GND 后由 `test_r7_clean_on_real_netlist` 锁定不误报
+- 真实工程全绿：`TestRealProjectGreen` 对 `tests/fixtures/real_netlist.json` 跑 R1–R7 全部通过、退出码 0
+- 确定性测试：20 次连跑报告 SHA-256 完全一致（当前共 13 个测试）
 
 ## 演示视频
 
@@ -110,10 +113,14 @@ lceda-nilm-agent/
 ├── README.md
 ├── demo/
 │   ├── demo.mp4              # 演示视频（110 秒）
-│   └── cockpit.html          # 自播放演示驾驶舱
+│   ├── cockpit.html          # 自播放演示驾驶舱
+│   ├── NILM_schematic_P1.pdf # 原理图 PDF（可直接转发）
+│   ├── NILM_schematic_P1.png # 原理图 PNG
+│   └── real_netlist.json     # 真实 CLI 网表存档
 ├── scripts/
 │   ├── recorder.py           # 屏幕录制器
-│   └── record_demo.py        # 一键录制
+│   ├── record_demo.py        # 一键录制
+│   └── export_real_netlist.py# 从真实 EDA 会话导出网表（打开文档→读网表→写 fixture）
 ├── lceda_nilm/
 │   ├── model.py              # Netlist IR 数据模型
 │   ├── rules.py              # 领域规则引擎（核心）
@@ -121,7 +128,7 @@ lceda-nilm-agent/
 │   ├── cli.py                # lceda-pro CLI 真实接入层
 │   ├── report.py             # JSON/MD/HTML 报告
 │   └── __main__.py           # 命令行入口
-├── tests/                    # 7 个单元测试 + 3 类 fixture
+├── tests/                    # 13 个单元测试 + 5 类 fixture
 ├── references/               # CLI 配方 + NILM 设计规范
 └── docs/                     # 验收表 + 演示脚本 + 开发日志
 ```
