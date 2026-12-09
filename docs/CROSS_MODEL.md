@@ -1,0 +1,91 @@
+# 跨模型兼容方案
+
+> 对应赛事报名表「计划接入的全球模型厂商」（最多 10 家）与评分说明：
+> **通过同一任务实测的厂商越多，兼容性加分越多；以提交作品时的验证记录为准。**
+
+## 一、为什么本作品天然跨模型
+
+本作品（AI Agent 赛道）的架构是**模型无关的确定性门禁**：
+
+```
+任意大模型 Agent ──工具调用──▶ 本工具 ──退出码 0/1/2/3──▶ Agent 自修复
+```
+
+- 大模型负责理解需求、改原理图；工具负责交付前的硬件契约自检；
+- 两者之间只通过**工具定义（JSON Schema）+ 退出码 + fix_hint** 通信，不含任何厂商专有逻辑；
+- 因此"接入新模型"= 换一套工具调用的线格式，工具内核一行不用改。
+
+适配层（`model_adapter/`）把这个"换线格式"的事做成可复现、可验证的代码。
+
+## 二、10 家厂商 → 3 类协议族
+
+| 协议族 | 线格式 | 覆盖厂商 |
+| --- | --- | --- |
+| `openai` | `tools=[{type:function,function:{name,description,parameters}}]` | DeepSeek、OpenAI GPT、通义千问、豆包、Kimi、智谱 GLM、腾讯混元、百度文心（8 家，均提供 OpenAI 兼容端点） |
+| `anthropic` | `content[]` 中 `type=tool_use` blocks | Claude（1 家） |
+| `gemini` | `tools=[{function_declarations:[...]}]` | Google Gemini（1 家） |
+
+只需实现 3 类适配器，即覆盖报名填写的 10 家全球厂商。厂商注册表见 `model_adapter/providers.py`，含每家的 Key 环境变量名、端点、默认模型。
+
+## 三、同一任务（跨模型一致性基准）
+
+所有厂商看到的是**完全相同**的：
+
+1. **System Prompt**（`contract.build_system_prompt`）：强制流程 + 退出码 0/1/2/3 语义 + 边界约束；
+2. **工具定义**（`contract.TOOLS`）：`lceda_nilm_check` / `lceda_nilm_netlist` / `lceda_nilm_rules`；
+3. **用户任务**：检查 `tests/fixtures/bad_multiple.json` → 读违规与 fix_hint → 如实汇报。
+
+各家只是线格式不同；适配层保证语义等价。
+
+## 四、证据真实性边界（重要，务必如实表述）
+
+赛事要求"以提交作品时的验证记录为准"。本仓库提供两层证据，**严格区分**：
+
+### 第 1 层：离线回放实测（D1–D7，已完成）
+- 工具调用按各家**真实线格式**书写，经**真实适配器**解析为统一 IR；
+- 工具执行**真实调用** `lceda_nilm` 规则引擎（`load_netlist` + `run_checks`）；
+- 闭环**真实成立**：违规工程退出码 1（违规 R2/R3/R4，带 fix_hint）→ 合规工程退出码 0；
+- 结果：10 家 × 7 维全部 PASS，退出码序列一致 `[1, 0]`。
+- 这验证的是**协议兼容 + 工具契约兼容 + 闭环语义兼容**。
+
+> 注意：回放中的"模型决定调用哪个工具"是**录制轨迹**，不是 LLM 在线推理（当前环境无 API Key，绝不伪造在线返回）。
+
+### 第 2 层：在线调用实测（D8，填 Key 后补）
+- `model_adapter/live.py` 用标准库实现三类协议的真实 HTTP 调用；
+- 未填 Key 时返回 `SKIP`，**明确标注未实测**；
+- 填 Key 后运行 `python -m model_adapter live <厂商>` 即可补真实在线证据。
+- 在当前无 Key 环境下，矩阵中 D8 一律显示 `NO-KEY`，不计入离线分，也不虚报。
+
+## 五、复现命令
+
+```bash
+# 1. 列出 10 家厂商与协议族、Key 就绪状态
+python -m model_adapter providers
+
+# 2. 打印模型无关 System Prompt
+python -m model_adapter prompt 2>/dev/null || python -m model_adapter prompt
+
+# 3. 跑 10 家离线闭环回放（违规→修正→全绿）
+python -m model_adapter replay
+
+# 4. 生成兼容性矩阵 + JSON 证据
+python -m model_adapter matrix --out docs/COMPAT_MATRIX.md --evidence demo/cross_model_evidence.json
+
+# 5. （可选，填 Key 后）某厂商真实在线调用
+export DEEPSEEK_API_KEY=sk-xxx
+python -m model_adapter live deepseek 2>/dev/null || python -m model_adapter live deepseek
+
+# 6. 单元测试
+python -m unittest discover -s tests -v
+```
+
+产物：
+- `docs/COMPAT_MATRIX.md` — 可提交的兼容性矩阵（10 家 × 8 维）
+- `demo/cross_model_evidence.json` — 结构化验证记录（提交时作为"验证记录"证据）
+
+## 六、提交建议
+
+报名表填的 10 家厂商，在提交作品时附上：
+1. 本矩阵（`docs/COMPAT_MATRIX.md`）说明 10 家协议兼容均实测通过；
+2. 验证记录 JSON（`demo/cross_model_evidence.json`）含每家退出码序列与违规 ID；
+3. 若能提供任一厂商的 API Key，补 `model_adapter live` 的在线截图，证据更完整。
