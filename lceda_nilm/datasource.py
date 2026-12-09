@@ -178,7 +178,10 @@ def parse_eprj3(path: str) -> Netlist:
     这里做宽容匹配：COMPONENT 行取位号/属性，NET/WIRE/PIN 行取网络与引脚归属。
     解析不到的部分保持为空，由规则层报 warn，绝不臆造数据。
     """
-    nl = Netlist(source=f"eprj3:{os.path.basename(path.rstrip('/\\'))}")
+    # 注意：反斜杠不能直接出现在 f-string 的 {} 表达式内（Python ≤3.11 会 SyntaxError），
+    # 先算好 basename 再插值，保证 README 声明的 Python 3.9+ 成立。
+    clean_path = path.rstrip("/\\")
+    nl = Netlist(source=f"eprj3:{os.path.basename(clean_path)}")
     net_pins: Dict[str, List[PinRef]] = {}
     comp_pins: Dict[str, List[str]] = {}
 
