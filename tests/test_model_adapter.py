@@ -1,0 +1,128 @@
+"""跨模型适配层测试：协议兼容 + 闭环回放 + 矩阵确定性。"""
+from __future__ import annotations
+
+import json
+import os
+import unittest
+
+from model_adapter.adapters import (parse_tool_calls, render_tools,
+                                    system_instruction, tool_result_message)
+from model_adapter.audit import audit_all, summary
+from model_adapter.contract import TOOLS, build_system_prompt
+from model_adapter.live import build_request
+from model_adapter.providers import (PROTO_ANTHROPIC, PROTO_GEMINI,
+                                     PROTO_OPENAI, PROVIDERS, get_provider)
+from model_adapter.replay import (BAD_NETLIST, GOOD_NETLIST,
+                                  recorded_response, replay_provider)
+
+
+class TestProtocolRendering(unittest.TestCase):
+    def test_render_all_three_protocols(self):
+        for proto in (PROTO_OPENAI, PROTO_ANTHROPIC, PROTO_GEMINI):
+            with self.subTest(protocol=proto):
+                out = render_tools(proto, TOOLS)
+                self.assertIn("tools", out)
+                if proto == PROTO_OPENAI:
+                    self.assertTrue(all(t["type"] == "function" for t in out["tools"]))
+                    names = [t["function"]["name"] for t in out["tools"]]
+                elif proto == PROTO_ANTHROPIC:
+                    self.assertTrue(all("input_schema" in t for t in out["tools"]))
+                    names = [t["name"] for t in out["tools"]]
+                else:
+                    decls = out["tools"][0]["function_declarations"]
+                    names = [t["name"] for t in decls]
+                self.assertIn("lceda_nilm_check", names)
+
+    def test_system_prompt_placement(self):
+        sp = build_system_prompt()
+        self.assertIn("退出码", sp)
+        oa = system_instruction(PROTO_OPENAI, sp)
+        self.assertEqual(oa["messages"][0]["role"], "system")
+        an = system_instruction(PROTO_ANTHROPIC, sp)
+        self.assertIn("退出码", an["system"])
+        ge = system_instruction(PROTO_GEMINI, sp)
+        self.assertIn("system_instruction", ge)
+
+
+class TestResponseParsing(unittest.TestCase):
+    def test_three_wire_formats_parse_to_same_call(self):
+        parsed = []
+        for i, proto in enumerate((PROTO_OPENAI, PROTO_ANTHROPIC, PROTO_GEMINI), 1):
+            resp = recorded_response(proto, BAD_NETLIST, i)
+            calls = parse_tool_calls(proto, resp)
+            self.assertEqual(len(calls), 1)
+            self.assertEqual(calls[0].name, "lceda_nilm_check")
+            parsed.append(calls[0].arguments)
+        # 三家线格式解析出的参数必须完全一致
+        self.assertEqual(parsed[0], parsed[1])
+        self.assertEqual(parsed[1], parsed[2])
+        self.assertEqual(parsed[0]["netlist"], BAD_NETLIST)
+
+    def test_tool_result_roundtrip(self):
+        for proto in (PROTO_OPENAI, PROTO_ANTHROPIC, PROTO_GEMINI):
+            msg = tool_result_message(proto, "call_x", {"exit_code": 1})
+            self.assertTrue(msg)
+            self.assertIn("exit_code", json.dumps(msg, ensure_ascii=False))
+
+
+class TestReplayLoop(unittest.TestCase):
+    def test_all_vendors_offline_loop(self):
+        self.assertEqual(len(PROVIDERS), 10)
+        for p in PROVIDERS:
+            with self.subTest(provider=p.key):
+                t = replay_provider(p)
+                self.assertTrue(t.ok, t.reason)
+                self.assertEqual(t.exit_sequence, [1, 0])
+                # 违规步骤必须带可执行 fix_hint
+                self.assertTrue(t.steps[0].fix_hints)
+                self.assertIn("R2_ANTIALIASING_RC", t.steps[0].violation_ids)
+
+    def test_three_protocol_families_covered(self):
+        protos = {p.protocol for p in PROVIDERS}
+        self.assertEqual(protos, {PROTO_OPENAI, PROTO_ANTHROPIC, PROTO_GEMINI})
+
+
+class TestAuditMatrix(unittest.TestCase):
+    def test_all_offline_full_score(self):
+        rows = audit_all()
+        s = summary(rows)
+        self.assertTrue(s["all_offline_pass"])
+        self.assertEqual(s["offline_full_score_vendors"], 10)
+        for r in rows:
+            self.assertEqual(r.offline_score, 7, f"{r.provider.key}: {r.dims}")
+
+    def test_matrix_deterministic(self):
+        from model_adapter.report import matrix_markdown
+        a = matrix_markdown(audit_all())
+        b = matrix_markdown(audit_all())
+        self.assertEqual(a, b)
+
+    def test_d8_no_key_not_fake(self):
+        # 无 Key 时 D8 必须是 NO-KEY，不得虚报为 PASS
+        rows = audit_all()
+        for r in rows:
+            self.assertIn(r.dims["D8"], ("PASS", "NO-KEY"))
+            if not os.environ.get(r.provider.env_key):
+                self.assertEqual(r.dims["D8"], "NO-KEY")
+
+
+class TestLiveNoKey(unittest.TestCase):
+    def test_no_key_returns_none_request(self):
+        # 确保没有 Key 时构造请求返回 None（不发起网络）
+        saved = {}
+        for p in PROVIDERS:
+            saved[p.env_key] = os.environ.pop(p.env_key, None)
+        try:
+            for p in PROVIDERS:
+                self.assertIsNone(build_request(p), f"{p.key} 应无请求")
+        finally:
+            for k, v in saved.items():
+                if v is not None:
+                    os.environ[k] = v
+
+    def test_unknown_provider(self):
+        self.assertIsNone(get_provider("no-such-model"))
+
+
+if __name__ == "__main__":
+    unittest.main()
