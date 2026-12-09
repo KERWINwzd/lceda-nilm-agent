@@ -59,7 +59,7 @@ DeepSeek 的这段真实对话（含它调用工具的命令与结论）截图�
 python -m model_adapter matrix --out docs/COMPAT_MATRIX.md --evidence demo/cross_model_evidence.json
 ```
 
-（更新 D8 需手工编辑 `audit.py` 的 D8 判定或直接在矩阵文档标注；脚本默认只认 API Key 环境变量。）
+重跑矩阵即可，`audit.py` 会自动识别 `demo/<厂商key>_run_evidence.json` 并把该厂商 D8 置为 `RUN-PROVED`，无需手工编辑。
 
 ## 为什么这样算数
 
@@ -69,3 +69,27 @@ python -m model_adapter matrix --out docs/COMPAT_MATRIX.md --evidence demo/cross
 - DeepSeek 通过 WorkBuddy 会话接力，用同一任务跑出真实运行证据（路径 A/B 二选一或都做）。
 
 一家深度实测 + 十家协议兼容证明，比"十家都浅尝辄止"更有说服力，且积分消耗最小。
+
+## 排障：跨模型 agent 环境的 Python 版本差异
+
+不同模型 agent 的执行环境 Python 版本可能不同。本仓库声明支持 **Python 3.9+**。
+
+- **已修复问题**：早期 `lceda_nilm/datasource.py` 在 f-string 的 `{}` 表达式里写了反斜杠
+  （`f"...{path.rstrip('/\\')}"`），Python ≤3.11 会报
+  `SyntaxError: f-string expression part cannot include a backslash`（PEP 701 仅 3.12+ 支持）。
+  通义 agent 首次运行时触发了它。现已改为先算好变量再插值。
+- **回归防护**：`tests/test_py_compat.py` 扫描全仓禁止该写法；并用本机 `py -3.10 -m compileall`
+  实测全仓在 Python 3.10 可编译。
+- 若某模型 agent 仍报语法类错误，请先确认其 Python 版本：
+  `python --version`，并优先 `git pull` 拉取最新版本后重试。
+
+## 复用到其它模型（如通义 Qwen）
+
+把模型切到目标厂商后，用对应 key 取证即可（key 见 `model_adapter/providers.py`）：
+
+```bash
+python scripts/prove_model_run.py --expect-model qwen --out demo/qwen_run_evidence.json
+```
+
+预期：`CODEBUDDY_CURRENT_MODEL_ID` 含 `qwen`、`model_id_matched: true`、退出码 `[1,0]`。
+证据文件名必须是 `demo/<厂商key>_run_evidence.json`，矩阵才会自动识别。
