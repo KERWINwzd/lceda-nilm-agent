@@ -1,0 +1,105 @@
+{
+  "kind": "model-run-evidence",
+  "claimed_model": "qwen",
+  "model_identity": {
+    "env": {},
+    "session_id": null,
+    "platform": "Windows",
+    "captured_at": "2026-12-09T21:54:54.988024+08:00"
+  },
+  "model_id_matched": false,
+  "model_id_note": "会话环境未出现期望模型标识；请确认已在 WorkBuddy 界面切换会话模型后重跑。",
+  "task": "同一任务：check(bad_multiple.json) → 按 fix_hint 修正 → check(good.json)",
+  "steps": {
+    "violation": {
+      "netlist": "tests/fixtures/bad_multiple.json",
+      "exit_code": 1,
+      "result": "VIOLATION",
+      "violations": [
+        {
+          "rule_id": "R2_ANTIALIASING_RC",
+          "fix_hint": "在 ADC 输入串联 100Ω~1kΩ 电阻并就近对地放置 1nF~100nF C0G 电容"
+        },
+        {
+          "rule_id": "R3_SENSE_KELVIN",
+          "fix_hint": "将采样电阻两端分别接到独立 SENSE_P / SENSE_N 网络，避免功率地压降串入采样"
+        },
+        {
+          "rule_id": "R4_PIN_LEGALITY",
+          "fix_hint": "核对 U1 数据手册，用真实存在的引脚号替换；固件与原理图要同步修改"
+        }
+      ],
+      "report_json": {
+        "project": "deepseek-run",
+        "result": "VIOLATION",
+        "total": 7,
+        "passed": 4,
+        "violation_count": 3,
+        "violations": [
+          {
+            "rule_id": "R2_ANTIALIASING_RC",
+            "severity": "error",
+            "message": "ADC 采样网络 ADC_CT 缺少抗混叠 RC（缺：串联电阻、对地电容）",
+            "fix_hint": "在 ADC 输入串联 100Ω~1kΩ 电阻并就近对地放置 1nF~100nF C0G 电容",
+            "evidence": {
+              "net": "ADC_CT",
+              "missing": [
+                "串联电阻",
+                "对地电容"
+              ]
+            }
+          },
+          {
+            "rule_id": "R3_SENSE_KELVIN",
+            "severity": "error",
+            "message": "采样电阻 R_SENSE 未采用独立开尔文采样网络（期望 ['SENSE_P', 'SENSE_N']，实际 ['SENSE_P']）",
+            "fix_hint": "将采样电阻两端分别接到独立 SENSE_P / SENSE_N 网络，避免功率地压降串入采样",
+            "evidence": {
+              "resistor": "R_SENSE",
+              "expected": [
+                "SENSE_P",
+                "SENSE_N"
+              ],
+              "actual": [
+                "SENSE_P"
+              ]
+            }
+          },
+          {
+            "rule_id": "R4_PIN_LEGALITY",
+            "severity": "error",
+            "message": "引脚 U1.22 不在合法引脚集内（网络 ADC_CT）",
+            "fix_hint": "核对 U1 数据手册，用真实存在的引脚号替换；固件与原理图要同步修改",
+            "evidence": {
+              "pin": "U1.22",
+              "net": "ADC_CT",
+              "device": "U1"
+            }
+          }
+        ],
+        "skipped": []
+      }
+    },
+    "after_fix": {
+      "netlist": "tests/fixtures/good.json",
+      "exit_code": 0,
+      "result": "PASS",
+      "violations": [],
+      "report_json": {
+        "project": "deepseek-run",
+        "result": "PASS",
+        "total": 7,
+        "passed": 7,
+        "violation_count": 0,
+        "violations": [],
+        "skipped": []
+      }
+    }
+  },
+  "exit_sequence": [
+    1,
+    0
+  ],
+  "loop_ok": true,
+  "tools": "lceda_nilm check（真实 load_netlist + run_checks）"
+}
