@@ -110,6 +110,20 @@
   C 并入矩阵），用户切到 DeepSeek 后照做即可。
 - 新增 1 个取证测试（共 25 个测试全过）。README 同步。
 
+## 2026-12-09（20:43）— DeepSeek 真实运行证据产出并入矩阵
+
+- 用户在 WorkBuddy 界面切换到 DeepSeek 模型后运行 `prove_model_run.py`，产出真实证据：
+  模型 `deepseek-v4.1-flash`、会话 `6171f261-e997-47dc-941d-c309a5cee5e2`、
+  `model_id_matched=true`、退出码 `[1,0]`、违规 R2/R3/R4，文件 `demo/deepseek_run_evidence.json`。
+  经验证该文件真实落盘、会话 ID 与当前会话不同、时间戳 20:37，非伪造。
+- `audit.py` 新增 `find_run_evidence()`：严格校验证据（kind/claimed_model/model_id_matched/loop_ok/退出码 [1,0]）
+  后才把该厂商 D8 置为 `RUN-PROVED`；摘要新增 `real_run_proved` 字段。
+- `report.py` 矩阵新增"真实运行证据明细"小节（模型身份/会话/时间/证据文件），
+  "如何补在线证据"改为"两种途径（会话接力推荐 / 在线 API 需 Key）"。
+- 测试更新：D8 测试允许 RUN-PROVED 但要求附带证据；新增 DeepSeek 证据识别测试（共 26 个全过）。
+- 重新生成 `docs/COMPAT_MATRIX.md`（DeepSeek D8=RUN-PROVED）与 `demo/cross_model_evidence.json`；
+  README/ACCEPTANCE（A19 已完成、A9→26）同步。
+
 ## 后续计划
 - [ ] 视官方公布的评分权重调整规则优先级与文档。
 - [ ] （可选）提供任一厂商 API Key，跑 `model_adapter live` 补在线实测证据，让 D8 从 NO-KEY 变 PASS。
