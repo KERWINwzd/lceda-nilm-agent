@@ -93,3 +93,18 @@ python scripts/prove_model_run.py --expect-model qwen --out demo/qwen_run_eviden
 
 预期：`CODEBUDDY_CURRENT_MODEL_ID` 含 `qwen`、`model_id_matched: true`、退出码 `[1,0]`。
 证据文件名必须是 `demo/<厂商key>_run_evidence.json`，矩阵才会自动识别。
+
+### 环境没有模型标识变量怎么办（RUN-CLAIMED）
+
+有些模型 agent 的执行环境**不提供** `CODEBUDDY_CURRENT_MODEL_ID` 等标识变量，
+脚本会如实记下 `model_id_matched: false` 并按设计**不伪造**。此时：
+
+- 工具闭环仍是真实执行（退出码 `[1,0]`、违规项完整），这部分证据有效；
+- 但模型身份无法从环境自动证明。请在该模型会话中明确说明"本会话由 XX 模型驱动"，
+  并把它作为声明存档 `demo/<厂商key>_session_statement.json`（格式参照
+  `demo/qwen_session_statement.json`：`kind=model-identity-statement`、`provider_key`、
+  `declared_model`、`verbatim_excerpt` 原文摘录）。
+- 矩阵审计会据此把该厂商 D8 标为 **`RUN-CLAIMED`**（会话声明身份），与
+  **`RUN-PROVED`**（环境自动检出身份）明确区分——两者都算真实跑过闭环，但证据强度不同，绝不混淆。
+
+通义 Qwen4-Max 的实测即属此类：闭环真实、身份靠会话声明，矩阵如实标 `RUN-CLAIMED`。
