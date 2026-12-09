@@ -152,3 +152,51 @@ class TestRealProjectGreen(unittest.TestCase):
         r = run_checks(nl, c, "NILM-CT-ESP32S3-DEMO")
         self.assertTrue(r.ok, f"真实工程未全绿: {[v.message for v in r.violations]}")
         self.assertEqual(r.exit_code(), 0)
+
+
+class TestCapacitorShort(unittest.TestCase):
+    """R7: 电容两端同网络 = 被短接，必须拦截。"""
+
+    def test_r7_clean_on_real_netlist(self):
+        """回归：真实工程 C2 已从短路修好（1→3V3, 2→GND），R7 不应误报。
+
+        短路检出能力由 test_r7_custom_short 与 docs 中的历史证据覆盖；
+        这里保护"修复后全绿"这一结果不被回退。
+        """
+        real = os.path.join(FIX, "real_netlist.json")
+        if not os.path.exists(real):
+            self.skipTest("真实网表样本未就绪")
+        nl = load_netlist(real)
+        c = load_contract(os.path.join(HERE, "..", "examples", "nilm-contract.json"))
+        from lceda_nilm.rules import run_checks
+        r = run_checks(nl, c, "r7-clean")
+        ids = [v.rule_id for v in r.violations]
+        self.assertNotIn("R7_CAPACITOR_SHORT", ids)
+        # 显式确认 C2 两端确实分网，避免 fixture 被误改回短路
+        c2_nets = [n.strip().upper() for n in nl.nets_of_component("C2")]
+        self.assertIn("3V3", c2_nets)
+        self.assertIn("GND", c2_nets)
+
+    def test_r7_clean_on_good_board(self):
+        """合规工程中所有电容两端不同网，R7 不应误报。"""
+        nl, c = load_fixture("good.json")
+        from lceda_nilm.rules import rule_capacitor_short
+        self.assertEqual(rule_capacitor_short(nl, c), [])
+
+    def test_r7_custom_short(self):
+        """构造最小用例：C9 两端都接 VCC，必须拦截。"""
+        from lceda_nilm.datasource import parse_nets_json
+        from lceda_nilm.rules import rule_capacitor_short, load_contract
+        raw = {
+            "components": [{"designator": "C9", "value": "100nF", "device": "Capacitor"}],
+            "nets": [
+                {"name": "VCC", "pins": [
+                    {"designator": "C9", "pinNumber": "1"},
+                    {"designator": "C9", "pinNumber": "2"},
+                ]},
+            ],
+        }
+        nl = parse_nets_json(raw)
+        v = rule_capacitor_short(nl, load_contract())
+        self.assertEqual(len(v), 1)
+        self.assertEqual(v[0].rule_id, "R7_CAPACITOR_SHORT")
