@@ -101,12 +101,28 @@ class TestAuditMatrix(unittest.TestCase):
         self.assertEqual(a, b)
 
     def test_d8_no_key_not_fake(self):
-        # 无 Key 时 D8 必须是 NO-KEY，不得虚报为 PASS
+        # 无 Key 且无有效证据时 D8 必须是 NO-KEY；不得虚报为 PASS/RUN-PROVED
         rows = audit_all()
         for r in rows:
-            self.assertIn(r.dims["D8"], ("PASS", "NO-KEY"))
+            self.assertIn(r.dims["D8"], ("PASS", "NO-KEY", "READY", "RUN-PROVED"))
             if not os.environ.get(r.provider.env_key):
-                self.assertEqual(r.dims["D8"], "NO-KEY")
+                # 只有持有严格校验通过的真实证据才允许 RUN-PROVED
+                if r.dims["D8"] == "RUN-PROVED":
+                    self.assertIsNotNone(r.run_evidence)
+                    self.assertTrue(r.run_evidence["model_id"])
+                else:
+                    self.assertEqual(r.dims["D8"], "NO-KEY")
+
+    def test_deepseek_run_proved_from_real_evidence(self):
+        # DeepSeek 的真实会话接力证据应被识别为 RUN-PROVED
+        ev_path = os.path.join(ROOT, "demo", "deepseek_run_evidence.json")
+        if not os.path.exists(ev_path):
+            self.skipTest("DeepSeek 运行证据文件未生成")
+        rows = {r.provider.key: r for r in audit_all()}
+        ds = rows["deepseek"]
+        self.assertEqual(ds.dims["D8"], "RUN-PROVED")
+        self.assertIn("deepseek", ds.run_evidence["model_id"].lower())
+        self.assertEqual(ds.run_evidence["file"], "demo/deepseek_run_evidence.json")
 
 
 class TestModelRunProof(unittest.TestCase):
