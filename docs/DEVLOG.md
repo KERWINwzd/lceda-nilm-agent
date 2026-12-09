@@ -124,8 +124,25 @@
 - 重新生成 `docs/COMPAT_MATRIX.md`（DeepSeek D8=RUN-PROVED）与 `demo/cross_model_evidence.json`；
   README/ACCEPTANCE（A19 已完成、A9→26）同步。
 
+## 2026-12-09（21:16）— 通义 agent 暴露 Python 版本兼容 bug 并修复
+
+- 用户切到通义 Qwen agent 运行 `prove_model_run.py` 报
+  `SyntaxError: f-string expression part cannot include a backslash`
+  （`lceda_nilm/datasource.py:181`）。
+- 根因：README 声明支持 Python 3.9+，但该 f-string `{}` 内写了 `rstrip('/\\')` 的反斜杠，
+  PEP 701 仅 Python 3.12+ 允许；我们此前在 3.13 开发未暴露，通义 agent 的较老环境触发。
+  这是**真实跨模型/跨版本兼容 bug**，不是操作问题。
+- 修复：先把 `clean_path = path.rstrip("/\\")` 算出再插值，f-string 内不再含反斜杠。
+- 验证：本机 `py -3.10 -m compileall` 全仓通过（3.10.11），3.13 亦通过；28 测试全过。
+- 新增 `tests/test_py_compat.py`：正则扫描全仓禁止 f-string `{}` 内反斜杠 + ast.parse 全源码，
+  并用真实旧写法片段验证过正则确实能检出（防摆设）。
+- 手册 `DEEPSEEK_RUNBOOK.md` 增"跨模型 agent 的 Python 版本差异"排障节 + 通义复用命令。
+- **意义**：多模型兼容不止协议层，还包括运行环境版本兼容——这个 bug 由第二家模型实测才暴露，
+  正是赛事"多模型实测加分"的价值佐证。待用户在通义环境重跑取证。
+
 ## 后续计划
 - [ ] 视官方公布的评分权重调整规则优先级与文档。
+- [ ] 通义 agent 用修复后代码重跑 `prove_model_run.py --expect-model qwen`，并入矩阵。
 - [ ] （可选）提供任一厂商 API Key，跑 `model_adapter live` 补在线实测证据，让 D8 从 NO-KEY 变 PASS。
 - [ ] 可选：真人出镜解说视频补录 / 云端工程导出到本地 / 按赛事通知补齐提交材料。
 - [ ] 可选：整理原理图画布布局（当前器件集中在左下角，不影响网表正确性）。
