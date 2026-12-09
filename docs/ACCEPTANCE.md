@@ -23,6 +23,7 @@
 | A16 | 网表导出可复现 | `python scripts/export_real_netlist.py --write` | openDocument→getNetlist→写 fixture 闭环，连续两次结果一致 | ✅ 已就绪 |
 | A17 | 多模型兼容加分 | `python scripts/run_cross_model.py` | 10 家厂商 × 7 离线维全 PASS，退出码序列一致 `[1,0]`，矩阵+证据落盘 | ✅ 已实测 |
 | A18 | 在线调用诚实性 | `python -m model_adapter live deepseek`（无 Key） | 返回 SKIP、不发网络请求、不伪造结果 | ✅ 已验证 |
+| A19 | DeepSeek 会话接力取证 | 切 DeepSeek 后 `python scripts/prove_model_run.py --expect-model deepseek` | 证据含模型身份 + 退出码 [1,0]；未切模型时如实报未匹配 | 🟡 待用户切换后执行 |
 
 ## 环境实测记录（2026-12-08）
 
