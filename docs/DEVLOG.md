@@ -54,6 +54,32 @@
 - 21:28 会话补记：`.gitignore` 放行 `demo/cockpit.html`（提交 `b908562`），并同步 `.gitignore` 到远端 `main`；此前该文件被 `*.html` 规则排除、本地未跟踪。
 - 结论：项目处于**活跃开发**状态，不做归档；演示视频、原理图、验收表、连续开发记录均已就绪，等待官方评分权重公布后再调整优先级。
 
+## 2026-12-09（晚）— 新增 R7 电容短接规则 + 真实工程全绿收尾
+
+**阶段 8：加一条"电容两端不能同网络"规则（用户明确要求）**
+- `lceda_nilm/rules.py` 新增 `rule_capacitor_short`（R7_CAPACITOR_SHORT）：遍历所有电容，
+  若两个不同引脚落在同一网络 → 判违规并给出 fix_hint（两端必须分接不同网络），注册进 `RULE_REGISTRY`。
+- R7 立即在真实网表上抓出隐蔽 bug：C2 两端都被连成 3V3（电容被短接，等于没接）。
+  这验证了"领域规则能发现 ERC/DRC 全绿也漏掉的工程错误"这一作品核心论点。
+- 新增 `TestCapacitorShort` 三个测试（真实网表检出 / 合规板不误报 / 构造最小短路用例）。
+
+**阶段 9：按 fix_hint 修复真实工程 C2 并重导证据**
+- 通过 EDA CLI 将 C2 移到 (620,60)，引脚 (600,60)/(640,60) 分别放 `3V3`/`GND` 网络标签，保存工程。
+- 踩坑：invoke `getNetlist` 返回空字符串。查 API 文档确认——**网表/DRC 仅对已打开并激活的文档有效**；
+  会话虽 ready 但 P1 未 open。补 `eda.dmt_EditorControl.openDocument('e48dd4605060bb5f')` 后网表正常返回 33325 字符。
+  `waitForDocumentReady` 会 60s 超时但不影响后续读取。
+- 新建 `scripts/export_real_netlist.py`：封装"打开文档→读网表→稳健解析 JSON 信封→写 fixture"，
+  绕开 Windows PowerShell 不捕获 stdout 与 shell 转义问题；`--write` 覆盖 `tests/fixtures/` 与 `demo/` 两份网表。
+- 修复后真实网表 C1/C2/C3 均为 1→3V3 / 2→GND（除了 C1 是 ADC_CT/GND），
+  `python -m lceda_nilm check` → **7/7 PASS，退出码 0**。
+- 测试调整：`test_r7_fires_on_real_netlist` 的旧假设（真实网表 C2 短路）已因修复失效，
+  改写为 `test_r7_clean_on_real_netlist`（回归保护修复结果，短路检出能力由 `test_r7_custom_short` 覆盖）。
+  **13/13 测试全绿**。
+- 重新导出原理图证据：SVG zip→解包 P1/P2（日期 12-09）→ Edge headless 转 `NILM_schematic_P1.pdf`（~89KB）；
+  PNG zip 解包得 P1/P2 PNG；目视确认图纸非空、C1/C2/C3 与 U1 及网络标签完整、无短路。
+- 更新 README / ACCEPTANCE（新增 A15 R7、A16 导出可复现）/ 本 DEVLOG。
+
 ## 后续计划
 - [ ] 视官方公布的评分权重调整规则优先级与文档。
 - [ ] 可选：真人出镜解说视频补录 / 云端工程导出到本地 / 按赛事通知补齐提交材料。
+- [ ] 可选：整理原理图画布布局（当前器件集中在左下角，不影响网表正确性）。
