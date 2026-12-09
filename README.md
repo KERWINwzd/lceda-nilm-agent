@@ -10,10 +10,11 @@
 | 赛事硬要求 | 本作品如何满足 |
 | --- | --- |
 | 实质接入 CLI 或 .eprj3 数据 | `lceda_nilm/cli.py` 真实调用 `lceda-pro` 的 `doctor` / `invoke` / `getNetlist('JLCEDA')`；`datasource.py` 解析 `.eprj3` 离线工程 |
-| AI Agent 赛道须接入模型 | SKILL.md 定义 Agent 闭环：模型改图 → 本工具 check → 按退出码自修复，兼容任意模型 Agent |
+| AI Agent 赛道须接入模型 | SKILL.md 定义 Agent 闭环：模型改图 → 本工具 check → 按退出码自修复；`model_adapter/` 覆盖 10 家全球模型厂商 |
+| 多模型兼容性加分 | 3 类协议族覆盖报名 10 家厂商，同一任务实测，`docs/COMPAT_MATRIX.md`（即 COMPAT_MATRIX）+ `demo/cross_model_evidence.json`，详见 `docs/CROSS_MODEL.md` |
 | 原创开发 | 赛事期间新建仓库，见 Git 连续提交记录 |
 | 中文 README + 目标验收表 | 本文件 + `docs/ACCEPTANCE.md` |
-| ≥3 个可运行测试案例 | `tests/` 下 7 个 unittest + 3 类工程 fixture，全部可跑 |
+| ≥3 个可运行测试案例 | `tests/` 下 24 个 unittest + 多类工程 fixture，全部可跑 |
 | 演示视频 | `demo/demo.mp4`（110 秒，6 场景完整演示）+ `docs/DEMO_SCRIPT.md` |
 | 连续开发记录 | `docs/DEVLOG.md` + Git commit |
 
@@ -60,6 +61,21 @@ lceda-pro CLI ──invoke──▶ eda.sch_Netlist.getNetlist('JLCEDA')  ─┐
                                         ▼
                         Agent 按 fix_hint 自修复，直到退出码 0
 ```
+
+## 跨模型兼容
+
+工具内核模型无关；`model_adapter/` 把统一工具契约渲染成 3 类线格式，覆盖报名填写的 10 家厂商：
+
+| 协议族 | 覆盖厂商 |
+| --- | --- |
+| `openai` function calling | DeepSeek、OpenAI GPT、通义千问、豆包、Kimi、智谱 GLM、腾讯混元、百度文心 |
+| `anthropic` tool_use | Claude |
+| `gemini` functionDeclarations | Google Gemini |
+
+- **同一任务**：所有厂商共用一份 System Prompt、工具定义与退出码语义；
+- **实测证据**：10 家 × 8 维矩阵见 `docs/COMPAT_MATRIX.md`，结构化记录见 `demo/cross_model_evidence.json`；
+- **真实性**：协议/工具/闭环为离线回放实测；在线调用需填 Key（`python -m model_adapter live`），无 Key 明确标 SKIP、不伪造；
+- **一键复现**：`python scripts/run_cross_model.py`；详细说明见 `docs/CROSS_MODEL.md`。
 
 ## 内置规则
 
@@ -116,11 +132,13 @@ lceda-nilm-agent/
 │   ├── cockpit.html          # 自播放演示驾驶舱
 │   ├── NILM_schematic_P1.pdf # 原理图 PDF（可直接转发）
 │   ├── NILM_schematic_P1.png # 原理图 PNG
-│   └── real_netlist.json     # 真实 CLI 网表存档
+│   ├── real_netlist.json     # 真实 CLI 网表存档
+│   └── cross_model_evidence.json # 跨模型验证记录
 ├── scripts/
 │   ├── recorder.py           # 屏幕录制器
 │   ├── record_demo.py        # 一键录制
-│   └── export_real_netlist.py# 从真实 EDA 会话导出网表（打开文档→读网表→写 fixture）
+│   ├── export_real_netlist.py# 从真实 EDA 会话导出网表
+│   └── run_cross_model.py    # 一键跑跨模型兼容验证
 ├── lceda_nilm/
 │   ├── model.py              # Netlist IR 数据模型
 │   ├── rules.py              # 领域规则引擎（核心）
@@ -128,9 +146,17 @@ lceda-nilm-agent/
 │   ├── cli.py                # lceda-pro CLI 真实接入层
 │   ├── report.py             # JSON/MD/HTML 报告
 │   └── __main__.py           # 命令行入口
-├── tests/                    # 13 个单元测试 + 5 类 fixture
+├── model_adapter/            # 跨模型兼容适配层（10 家 / 3 协议族）
+│   ├── contract.py           # 模型无关 IR：工具/退出码/System Prompt
+│   ├── providers.py          # 10 家厂商注册表
+│   ├── adapters.py           # 三类协议渲染与解析
+│   ├── replay.py             # 离线闭环回放（真实执行规则引擎）
+│   ├── audit.py              # 兼容性审计 → 矩阵
+│   ├── live.py               # 填 Key 后真实在线调用（零依赖）
+│   └── report.py             # 矩阵 Markdown + 证据 JSON
+├── tests/                    # 24 个单元测试 + 多类 fixture
 ├── references/               # CLI 配方 + NILM 设计规范
-└── docs/                     # 验收表 + 演示脚本 + 开发日志
+└── docs/                     # 验收表 + 演示脚本 + 开发日志 + 跨模型方案
 ```
 
 ## 已知边界
