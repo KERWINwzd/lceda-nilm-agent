@@ -9,6 +9,9 @@
       "gemini": 1
     },
     "all_offline_pass": true,
+    "real_run_proved": [
+      "deepseek"
+    ],
     "key_configured": [],
     "offline_full_score_vendors": 10
   },
@@ -20,7 +23,7 @@
     "D5": "退出码闭环",
     "D6": "fix_hint 可读",
     "D7": "工具结果回灌",
-    "D8": "在线调用(Key 就绪)"
+    "D8": "真实模型运行(RUN-PROVED=会话接力实测)"
   },
   "rows": [
     {
@@ -36,7 +39,7 @@
         "D5": "PASS",
         "D6": "PASS",
         "D7": "PASS",
-        "D8": "NO-KEY"
+        "D8": "RUN-PROVED"
       },
       "offline_score": 7,
       "max_offline_score": 7,
@@ -48,7 +51,13 @@
         "R2_ANTIALIASING_RC",
         "R3_SENSE_KELVIN",
         "R4_PIN_LEGALITY"
-      ]
+      ],
+      "run_evidence": {
+        "file": "demo/deepseek_run_evidence.json",
+        "model_id": "deepseek-v4.1-flash",
+        "session_id": "6171f261-e997-47dc-941d-c309a5cee5e2",
+        "captured_at": "2026-12-09T20:37:19.430524+08:00"
+      }
     },
     {
       "provider": "openai",
@@ -75,7 +84,8 @@
         "R2_ANTIALIASING_RC",
         "R3_SENSE_KELVIN",
         "R4_PIN_LEGALITY"
-      ]
+      ],
+      "run_evidence": null
     },
     {
       "provider": "qwen",
@@ -102,7 +112,8 @@
         "R2_ANTIALIASING_RC",
         "R3_SENSE_KELVIN",
         "R4_PIN_LEGALITY"
-      ]
+      ],
+      "run_evidence": null
     },
     {
       "provider": "doubao",
@@ -129,7 +140,8 @@
         "R2_ANTIALIASING_RC",
         "R3_SENSE_KELVIN",
         "R4_PIN_LEGALITY"
-      ]
+      ],
+      "run_evidence": null
     },
     {
       "provider": "kimi",
@@ -156,7 +168,8 @@
         "R2_ANTIALIASING_RC",
         "R3_SENSE_KELVIN",
         "R4_PIN_LEGALITY"
-      ]
+      ],
+      "run_evidence": null
     },
     {
       "provider": "glm",
@@ -183,7 +196,8 @@
         "R2_ANTIALIASING_RC",
         "R3_SENSE_KELVIN",
         "R4_PIN_LEGALITY"
-      ]
+      ],
+      "run_evidence": null
     },
     {
       "provider": "hunyuan",
@@ -210,7 +224,8 @@
         "R2_ANTIALIASING_RC",
         "R3_SENSE_KELVIN",
         "R4_PIN_LEGALITY"
-      ]
+      ],
+      "run_evidence": null
     },
     {
       "provider": "claude",
@@ -237,7 +252,8 @@
         "R2_ANTIALIASING_RC",
         "R3_SENSE_KELVIN",
         "R4_PIN_LEGALITY"
-      ]
+      ],
+      "run_evidence": null
     },
     {
       "provider": "gemini",
@@ -264,7 +280,8 @@
         "R2_ANTIALIASING_RC",
         "R3_SENSE_KELVIN",
         "R4_PIN_LEGALITY"
-      ]
+      ],
+      "run_evidence": null
     },
     {
       "provider": "ernie",
@@ -291,7 +308,8 @@
         "R2_ANTIALIASING_RC",
         "R3_SENSE_KELVIN",
         "R4_PIN_LEGALITY"
-      ]
+      ],
+      "run_evidence": null
     }
   ]
 }
