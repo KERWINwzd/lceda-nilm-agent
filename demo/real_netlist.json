@@ -585,7 +585,7 @@
         "27": {
           "name": "IO0",
           "number": "27",
-          "net": "",
+          "net": "3V3",
           "pinClass": "",
           "pinDifferentialPairClass": "",
           "props": {
@@ -839,7 +839,7 @@
         "2": {
           "name": "2",
           "number": "2",
-          "net": "",
+          "net": "GND",
           "pinClass": "",
           "pinDifferentialPairClass": "",
           "props": {
@@ -862,7 +862,6 @@
         "Group ID": "",
         "Reuse Block": "",
         "Description": "",
-        "Name": "={Manufacturer Part}",
         "3D Model Transform": "39.37,19.685,0,0,0,0,0,0,0",
         "3D Model Title": "R0402_L1.0-W0.5-H0.4",
         "3D Model": "98c88bc2b9094f218f3a3e30a7012738",
@@ -875,6 +874,7 @@
         "Supplier Part": "C9900015844",
         "LCSC Part Name": "0402",
         "Unique ID": "gge9",
+        "Name": "={Manufacturer Part}",
         "DeviceName": "0402",
         "FootprintName": "R0402"
       },
@@ -886,7 +886,7 @@
         "1": {
           "name": "1",
           "number": "1",
-          "net": "",
+          "net": "3V3",
           "pinClass": "",
           "pinDifferentialPairClass": "",
           "props": {
@@ -896,7 +896,7 @@
         "2": {
           "name": "2",
           "number": "2",
-          "net": "",
+          "net": "GND",
           "pinClass": "",
           "pinDifferentialPairClass": "",
           "props": {
