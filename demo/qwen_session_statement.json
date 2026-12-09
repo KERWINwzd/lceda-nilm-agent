@@ -1,0 +1,13 @@
+{
+  "kind": "model-identity-statement",
+  "provider_key": "qwen",
+  "declared_model": "Qwen4-Max",
+  "basis": "user-reported-session-output",
+  "captured_at": "2026-12-09T21:55:00+08:00",
+  "note": "模型身份由用户在会话中明确陈述；该会话环境未提供 CODEBUDDY_CURRENT_MODEL_ID 等标识变量，因此无法从环境自动证明。此为声明式证据，等级低于环境自动检出的 RUN-PROVED。原始运行证据见 demo/qwen_run_evidence.json，其 model_id_matched 保持 false 未作改动。",
+  "verbatim_excerpt": [
+    "验证脚本 — 执行成功：退出码序列 [1, 0]，闭环成立：违规工程检出 3 项违规（R2 抗混叠 RC、R3 开尔文采样、R4 引脚合法性）→ 合规工程通过",
+    "一点如实说明：脚本从环境变量检测模型身份，当前环境没有 CODEBUDDY_CURRENT_MODEL_ID 等标识变量，所以证据里 model_id_matched 为 false（脚本按设计如实记录，未伪造匹配）。本会话实际由 Qwen4-Max 驱动，但脚本无法从环境自动证明这一点。"
+  ],
+  "linked_evidence": "demo/qwen_run_evidence.json"
+}
