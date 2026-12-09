@@ -13,6 +13,7 @@
   R4 PIN_LEGALITY             固件/网表引用的引脚必须在器件合法引脚集内
   R5 DECoupling                每个电源网络在指定容差内应有对地去耦电容
   R6 DNP_NOT_CONNECTED         标记 DNP 的器件不应参与实际网络连接
+  R7 CAPACITOR_SHORT           电容两端不得接在同一网络（短接=失效）
 """
 from __future__ import annotations
 
@@ -301,6 +302,41 @@ def rule_dnp_not_connected(nl: Netlist, c: Dict[str, Any]) -> List[Violation]:
     return out
 
 
+def rule_capacitor_short(nl: Netlist, c: Dict[str, Any]) -> List[Violation]:
+    """R7: 电容两端不得接在同一网络（两端同网 = 被短接，等于没接）。
+
+    这是 ERC/DRC 不报、但上电后滤波/去耦完全失效的隐蔽错误：
+    AI 画板时常因网络标签落在导线上而非引脚，把电容两端进水同一网络。
+    """
+    out: List[Violation] = []
+    for cap in nl.components:
+        if not _is_cap(cap):
+            continue
+        # 收集该电容每个引脚实际所在的网络（去重）
+        pin_nets: Dict[str, Set[str]] = {}
+        for net in nl.nets:
+            for p in net.pins:
+                if p.designator.strip().upper() == cap.designator.strip().upper():
+                    pin_nets.setdefault(p.pin_number, set()).add(net.name.strip().upper())
+
+        # 两端（或多个引脚）共用同一非空网络 => 短路
+        seen: Dict[str, str] = {}
+        for pin_no, nets in pin_nets.items():
+            for net in nets:
+                if net in seen and seen[net] != pin_no:
+                    out.append(Violation(
+                        "R7_CAPACITOR_SHORT", "error",
+                        f"电容 {cap.designator} 的 {seen[net]} 脚与 {pin_no} 脚同接网络 {net}，电容被短接",
+                        f"检查 {cap.designator} 的走线/网络标签：两端必须分别接不同网络"
+                        "（如 3V3 与 GND），同网等于电容失效",
+                        {"designator": cap.designator, "net": net,
+                         "pins": [seen[net], pin_no]},
+                    ))
+                else:
+                    seen[net] = pin_no
+    return out
+
+
 RULE_REGISTRY = [
     ("R1", rule_ct_secondary_protection),
     ("R2", rule_antialiasing_rc),
@@ -308,6 +344,7 @@ RULE_REGISTRY = [
     ("R4", rule_pin_legality),
     ("R5", rule_decoupling),
     ("R6", rule_dnp_not_connected),
+    ("R7", rule_capacitor_short),
 ]
 
 
