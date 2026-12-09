@@ -3,7 +3,10 @@ from __future__ import annotations
 
 import json
 import os
+import sys
 import unittest
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 from model_adapter.adapters import (parse_tool_calls, render_tools,
                                     system_instruction, tool_result_message)
@@ -104,6 +107,30 @@ class TestAuditMatrix(unittest.TestCase):
             self.assertIn(r.dims["D8"], ("PASS", "NO-KEY"))
             if not os.environ.get(r.provider.env_key):
                 self.assertEqual(r.dims["D8"], "NO-KEY")
+
+
+class TestModelRunProof(unittest.TestCase):
+    def test_prove_script_generates_evidence(self):
+        """取证脚本：读取会话模型身份 + 真实跑闭环 + 生成证据。"""
+        import tempfile
+        import subprocess as sp
+        out = os.path.join(tempfile.gettempdir(), "lceda_proof_test.json")
+        r = sp.run([sys.executable,
+                    os.path.join(ROOT, "scripts", "prove_model_run.py"),
+                    "--expect-model", "any-model",
+                    "--out", out],
+                   capture_output=True, text=True, cwd=ROOT)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        with open(out, encoding="utf-8") as f:
+            ev = json.load(f)
+        self.assertEqual(ev["exit_sequence"], [1, 0])
+        self.assertTrue(ev["loop_ok"])
+        self.assertIn("model_identity", ev)
+        self.assertIn("session_id", ev["model_identity"])
+        self.assertIn("env", ev["model_identity"])
+        # expect-model 故意用不匹配值，验证脚本如实报 False（不伪造匹配）
+        self.assertFalse(ev["model_id_matched"])
+        os.remove(out)
 
 
 class TestLiveNoKey(unittest.TestCase):
