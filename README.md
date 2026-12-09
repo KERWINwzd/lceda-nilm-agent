@@ -76,6 +76,9 @@ lceda-pro CLI ──invoke──▶ eda.sch_Netlist.getNetlist('JLCEDA')  ─┐
 - **实测证据**：10 家 × 8 维矩阵见 `docs/COMPAT_MATRIX.md`，结构化记录见 `demo/cross_model_evidence.json`；
 - **真实性**：协议/工具/闭环为离线回放实测；在线调用需填 Key（`python -m model_adapter live`），无 Key 明确标 SKIP、不伪造；
 - **一键复现**：`python scripts/run_cross_model.py`；详细说明见 `docs/CROSS_MODEL.md`。
+- **DeepSeek 会话接力（省积分，无需 API Key）**：把 WorkBuddy 会话模型切到 DeepSeek，运行
+  `python scripts/prove_model_run.py --expect-model deepseek` 即产出带模型身份的真实闭环证据；
+  照 `docs/DEEPSEEK_RUNBOOK.md` 操作即可。
 
 ## 内置规则
 
