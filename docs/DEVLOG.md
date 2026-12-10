@@ -183,6 +183,13 @@
 - 矩阵重生成：`run_proved=[deepseek,qwen,glm]`、`run_claimed=[]`；30/30 测试通过；
   README / ACCEPTANCE / CROSS_MODEL / RUNBOOK / 本日志同步。
 
+## 2026-12-10（18:27）— 第四家：Kimi 会话接力取证
+
+- 用户切到 Kimi（`kimi-k2.8-preview`）后运行 `prove_model_run.py --expect-model kimi --out demo/kimi_run_evidence.json`：
+  环境自动检出身份、`model_id_matched=true`、退出码 `[1,0]`、违规 R2/R3/R4 与前三家完全一致。
+- 矩阵重生成：`run_proved=[deepseek,qwen,glm,kimi]`、`run_claimed=[]`；30/30 测试通过；
+  README / ACCEPTANCE / CROSS_MODEL / RUNBOOK / 本日志同步。
+
 ## 后续计划
 - [ ] 视官方公布的评分权重调整规则优先级与文档。
 - [x] 通义 agent 用修复后代码重跑 `prove_model_run.py --expect-model qwen`，并入矩阵（已完成，身份升级 RUN-PROVED）。
