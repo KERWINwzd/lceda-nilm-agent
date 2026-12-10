@@ -13,7 +13,8 @@
       "deepseek",
       "qwen",
       "kimi",
-      "glm"
+      "glm",
+      "hunyuan"
     ],
     "run_claimed": [],
     "key_configured": [],
@@ -239,7 +240,7 @@
         "D5": "PASS",
         "D6": "PASS",
         "D7": "PASS",
-        "D8": "NO-KEY"
+        "D8": "RUN-PROVED"
       },
       "offline_score": 7,
       "max_offline_score": 7,
@@ -252,7 +253,14 @@
         "R3_SENSE_KELVIN",
         "R4_PIN_LEGALITY"
       ],
-      "run_evidence": null
+      "run_evidence": {
+        "file": "demo/hunyuan_run_evidence.json",
+        "model_id": "hy4flash",
+        "session_id": "354b2e45-98ef-4bf5-a2ef-48acf2343cb8",
+        "captured_at": "2026-12-10T18:31:36.338235+08:00",
+        "model_id_matched": true,
+        "grade": "RUN-PROVED"
+      }
     },
     {
       "provider": "claude",
