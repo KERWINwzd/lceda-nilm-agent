@@ -125,18 +125,27 @@ class TestAuditMatrix(unittest.TestCase):
         self.assertIn("deepseek", ds.run_evidence["model_id"].lower())
         self.assertEqual(ds.run_evidence["file"], "demo/deepseek_run_evidence.json")
 
-    def test_qwen_run_claimed_from_session_statement(self):
-        # 通义：环境无模型标识，但闭环真实 + 会话声明 → RUN-CLAIMED（不虚报 PROVED）
+    def test_qwen_run_proved_from_real_evidence(self):
+        # 通义第二次会话：环境检出 custom-local:qwen4-max，身份可自动证明 → RUN-PROVED
         ev_path = os.path.join(ROOT, "demo", "qwen_run_evidence.json")
-        stmt_path = os.path.join(ROOT, "demo", "qwen_session_statement.json")
-        if not (os.path.exists(ev_path) and os.path.exists(stmt_path)):
-            self.skipTest("通义运行证据/声明文件未生成")
+        if not os.path.exists(ev_path):
+            self.skipTest("通义运行证据文件未生成")
+        with open(ev_path, encoding="utf-8") as f:
+            ev = json.load(f)
+        self.assertTrue(ev["model_id_matched"])  # 如实保留环境检出结果
+        self.assertIn("qwen", ev["model_identity"]["env"]["CODEBUDDY_CURRENT_MODEL_ID"].lower())
+        self.assertEqual(ev["exit_sequence"], [1, 0])
+        self.assertTrue(ev["loop_ok"])
+        # 证据里的 project 标签必须跟随厂商，不得残留 deepseek-run 误导评委
+        self.assertEqual(ev["steps"]["violation"]["report_json"]["project"], "qwen-run")
+        self.assertEqual(ev["steps"]["after_fix"]["report_json"]["project"], "qwen-run")
+
         rows = {r.provider.key: r for r in audit_all()}
         qw = rows["qwen"]
-        self.assertEqual(qw.dims["D8"], "RUN-CLAIMED")
-        self.assertFalse(qw.run_evidence["model_id_matched"])  # 如实保留 false
-        self.assertIn("qwen", qw.run_evidence["declared_model"].lower())
-        self.assertEqual(qw.run_evidence["statement_file"], "demo/qwen_session_statement.json")
+        self.assertEqual(qw.dims["D8"], "RUN-PROVED")
+        self.assertTrue(qw.run_evidence["model_id_matched"])
+        self.assertIn("qwen", qw.run_evidence["model_id"].lower())
+        self.assertEqual(qw.run_evidence["file"], "demo/qwen_run_evidence.json")
 
     def test_summary_has_graded_real_run_fields(self):
         s = summary(audit_all())
@@ -144,8 +153,9 @@ class TestAuditMatrix(unittest.TestCase):
         self.assertIn("run_claimed", s)
         self.assertNotIn("real_run_proved", s)
         self.assertIn("deepseek", s["run_proved"])
-        if os.path.exists(os.path.join(ROOT, "demo", "qwen_session_statement.json")):
-            self.assertIn("qwen", s["run_claimed"])
+        if os.path.exists(os.path.join(ROOT, "demo", "qwen_run_evidence.json")):
+            self.assertIn("qwen", s["run_proved"])
+            self.assertNotIn("qwen", s["run_claimed"])
 
 
 class TestModelRunProof(unittest.TestCase):
@@ -167,6 +177,9 @@ class TestModelRunProof(unittest.TestCase):
         self.assertIn("model_identity", ev)
         self.assertIn("session_id", ev["model_identity"])
         self.assertIn("env", ev["model_identity"])
+        # project 标签必须跟随 --expect-model，防止 qwen 证据里残留 deepseek-run
+        self.assertEqual(ev["steps"]["violation"]["report_json"]["project"], "any-model-run")
+        self.assertEqual(ev["steps"]["after_fix"]["report_json"]["project"], "any-model-run")
         # expect-model 故意用不匹配值，验证脚本如实报 False（不伪造匹配）
         self.assertFalse(ev["model_id_matched"])
         os.remove(out)
