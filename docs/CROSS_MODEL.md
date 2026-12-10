@@ -50,11 +50,27 @@
 
 > 注意：回放中的"模型决定调用哪个工具"是**录制轨迹**，不是 LLM 在线推理（当前环境无 API Key，绝不伪造在线返回）。
 
-### 第 2 层：在线调用实测（D8，填 Key 后补）
+### 第 2 层：真实模型会话运行（D8，已完成 2 家）
+不依赖 API Key：在 WorkBuddy 切换会话模型后跑同一任务，`scripts/prove_model_run.py`
+记录会话环境里的模型身份与真实工具闭环输出，生成 `demo/<厂商key>_run_evidence.json`。
+矩阵按身份证据强度分四级：
+
+| 等级 | 含义 | 当前 |
+| --- | --- | --- |
+| `RUN-PROVED` | 环境自动检出模型身份（`model_id_matched=true`）+ 闭环 `[1,0]` | DeepSeek `deepseek-v4.1-flash`、通义 Qwen4-Max `custom-local:qwen4-max` |
+| `RUN-CLAIMED` | 闭环真实但环境无标识，身份靠 `*_session_statement.json` 声明 | 首次 Qwen 取证（历史证据，保留不覆盖） |
+| `READY` | 配置了厂商 API Key，尚未实测在线调用 | 无 |
+| `NO-KEY` | 未实测，**不伪造** | 其余 8 家 |
+
+- DeepSeek：会话 `6171f261…`，退出码 `[1,0]`，证据 `demo/deepseek_run_evidence.json`；
+- 通义 Qwen4-Max：会话 `eff6275b…`，退出码 `[1,0]`，证据 `demo/qwen_run_evidence.json`；
+  该会话还自主完成"读契约 → 手动跑违规/合规检查 → 按 fix_hint 分析"的工具闭环，证据更强；
+- 两份证据的 `project` 标签分别跟随厂商（`deepseek-run` / `qwen-run`），无跨厂商残留。
+
+### 第 3 层：在线调用实测（可选，填 Key 后补）
 - `model_adapter/live.py` 用标准库实现三类协议的真实 HTTP 调用；
 - 未填 Key 时返回 `SKIP`，**明确标注未实测**；
 - 填 Key 后运行 `python -m model_adapter live <厂商>` 即可补真实在线证据。
-- 在当前无 Key 环境下，矩阵中 D8 一律显示 `NO-KEY`，不计入离线分，也不虚报。
 
 ## 五、复现命令
 
@@ -88,4 +104,5 @@ python -m unittest discover -s tests -v
 报名表填的 10 家厂商，在提交作品时附上：
 1. 本矩阵（`docs/COMPAT_MATRIX.md`）说明 10 家协议兼容均实测通过；
 2. 验证记录 JSON（`demo/cross_model_evidence.json`）含每家退出码序列与违规 ID；
-3. 若能提供任一厂商的 API Key，补 `model_adapter live` 的在线截图，证据更完整。
+3. 附上 `demo/deepseek_run_evidence.json` 与 `demo/qwen_run_evidence.json`（两家会话环境自动检出身份、同一任务闭环 `[1,0]`），以及通义自主调用工具的对话记录；
+4. 若能提供任一厂商的 API Key，再补 `model_adapter live` 的在线截图，证据更完整。
