@@ -28,8 +28,9 @@ def matrix_markdown(rows: List[AuditRow]) -> str:
         "",
         "**证据真实性边界**：D1–D7 是离线回放实测——工具调用按各家真实线格式书写并经真实适配器解析，",
         "工具执行调用真实规则引擎（违规工程退出码 1 → 按 fix_hint 修正 → 合规工程退出码 0）。",
-        "D8 = `RUN-PROVED` 表示在目标模型的 WorkBuddy 会话中运行 `scripts/prove_model_run.py` 产生的真实证据",
-        "（证据文件经严格校验：model_id_matched + loop_ok + 退出码 [1,0]）；`NO-KEY` 表示尚未实测、**不伪造**。",
+        "D8 是分级证据：`RUN-PROVED` = 会话环境自动检出模型身份（model_id_matched=true）；",
+        "`RUN-CLAIMED` = 闭环真实执行但环境无模型标识、身份由会话声明存档（`*_session_statement.json`）；",
+        "两者都经严格校验（loop_ok + 退出码 [1,0]），`NO-KEY` 表示尚未实测，**不伪造身份**。",
         "",
         "## 维度定义",
         "",
@@ -59,7 +60,8 @@ def matrix_markdown(rows: List[AuditRow]) -> str:
         "",
         f"- 10 家厂商退出码序列均一致：`[1, 0]`（违规检出 → 修正 → 全绿）",
         f"- 离线满分厂商：{s['offline_full_score_vendors']}/{s['vendors']}",
-        f"- 真实模型运行实测（RUN-PROVED）：{', '.join(s['real_run_proved']) if s['real_run_proved'] else '无（待会话接力取证）'}",
+        f"- 真实运行·环境检出（RUN-PROVED）：{', '.join(s['run_proved']) if s['run_proved'] else '无'}",
+        f"- 真实运行·会话声明（RUN-CLAIMED）：{', '.join(s['run_claimed']) if s['run_claimed'] else '无'}",
         f"- 同一任务：`check(bad_multiple.json, contract.json)` → 违规 R2/R3/R4 → `check(good.json, contract.json)` → PASS",
         "",
     ]
@@ -69,10 +71,16 @@ def matrix_markdown(rows: List[AuditRow]) -> str:
         head += ["### 真实运行证据明细", ""]
         for r in proved:
             e = r.run_evidence
+            grade = e.get("grade", "RUN-CLAIMED")
             head.append(
-                f"- **{r.provider.name}**：模型 `{e['model_id']}`，会话 `{e['session_id']}`，"
+                f"- **{r.provider.name}** `{grade}`：模型 `{e['model_id']}`，会话 `{e['session_id'] or '（证据未记录）'}`，"
                 f"取证时间 `{e['captured_at']}`，证据 `{e['file']}`"
             )
+            if grade == "RUN-CLAIMED":
+                head.append(
+                    f"  - 身份来源：**会话声明**（`{e.get('statement_file', '')}`），环境未提供模型标识变量，"
+                    "无法自动证明；工具闭环与退出码为真实执行。"
+                )
         head.append("")
     head += [
         "## 如何补其它厂商的实测证据",
@@ -81,7 +89,9 @@ def matrix_markdown(rows: List[AuditRow]) -> str:
         "",
         "1. **会话接力（推荐，用 WorkBuddy 积分，无需 API Key）**：把会话模型切到目标模型后运行",
         "   `python scripts/prove_model_run.py --expect-model <厂商key>`，产出 `demo/<厂商key>_run_evidence.json`；",
-        "   再跑 `python -m model_adapter matrix` 即会识别为 RUN-PROVED。详见 `docs/DEEPSEEK_RUNBOOK.md`。",
+        "   若会话环境含 `CODEBUDDY_CURRENT_MODEL_ID` 则自动识别为 RUN-PROVED；若环境无该变量，",
+        "   请同时提供 `demo/<厂商key>_session_statement.json` 声明身份，识别为 RUN-CLAIMED。",
+        "   详见 `docs/DEEPSEEK_RUNBOOK.md`。",
         "2. **在线 API（需自备 Key）**：`export DEEPSEEK_API_KEY=sk-xxx` 后",
         "   `python -m model_adapter live deepseek`。",
         "",
