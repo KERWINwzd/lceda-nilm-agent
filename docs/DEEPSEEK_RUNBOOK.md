@@ -109,6 +109,21 @@ python scripts/prove_model_run.py --expect-model qwen --out demo/qwen_run_eviden
 
 首次通义 Qwen4-Max 取证即属此类：闭环真实、身份靠会话声明，当时矩阵如实标 `RUN-CLAIMED`（原始证据保留为历史，不覆盖）。
 
+## 厂商 key ≠ 会话模型代号怎么办（--identity-key）
+
+有些厂商的 WorkBuddy 会话标识与厂商 key 不同，例如腾讯混元厂商 key 是 `hunyuan`，
+但会话环境里写的是 `hy4flash`。直接 `--expect-model hunyuan` 会误判身份不匹配。
+用 `--identity-key` 把"厂商 key（决定证据归属与矩阵识别）"和"会话代号（决定环境匹配）"解耦：
+
+```bash
+python scripts/prove_model_run.py --expect-model hunyuan --identity-key hy4 \
+  --out demo/hunyuan_run_evidence.json
+```
+
+脚本仍**如实记录**环境原值 `CODEBUDDY_CURRENT_MODEL_ID=hy4flash`，证据中同时存
+`claimed_model=hunyuan` 与 `identity_key=hy4`，`model_id_matched=true` 由真实环境值匹配得出，不伪造身份。
+此路径已有 2 条防回归测试（脚本参数解耦 + 矩阵识别），混元实测为 `RUN-PROVED`。
+
 ## 已完成案例（2026-12-10 更新）
 
 | 模型 | 会话标识 | 证据文件 | D8 |
@@ -117,8 +132,9 @@ python scripts/prove_model_run.py --expect-model qwen --out demo/qwen_run_eviden
 | 通义 Qwen4-Max `custom-local:qwen4-max` | `eff6275b…` | `demo/qwen_run_evidence.json` | RUN-PROVED |
 | 智谱 GLM `glm-5.3-flash` | `354b2e45…` | `demo/glm_run_evidence.json` | RUN-PROVED |
 | Moonshot Kimi `kimi-k2.8-preview` | 见证据 | `demo/kimi_run_evidence.json` | RUN-PROVED |
+| 腾讯混元 `hy4flash`（厂商 key=hunyuan） | 见证据 | `demo/hunyuan_run_evidence.json` | RUN-PROVED |
 
 通义第二次取证已获得环境标识，`model_id_matched=true`，因此从 `RUN-CLAIMED` 升级为 `RUN-PROVED`；
 矩阵由 `audit.py` 自动识别，重跑路径 C 的矩阵命令即可，无需手工改代码。
 `scripts/prove_model_run.py` 的 `project` 标签按 `--expect-model` 动态生成（GLM/Kimi 取证实测生效，无残留）。
-四家违规项完全一致（R2/R3/R4），同一任务跨模型一致性得到直接佐证。
+五家违规项完全一致（R2/R3/R4），同一任务跨模型一致性得到直接佐证。
