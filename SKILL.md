@@ -43,7 +43,7 @@ python -m lceda_nilm check netlist.json --contract hardware-contract.json --form
 
 退出码即门禁结论，可直接被 Agent / CI 消费。
 
-## 内置规则
+## 内置规则（共 7 条，R1–R7）
 
 | 规则 | 检查内容 |
 | --- | --- |
@@ -51,8 +51,9 @@ python -m lceda_nilm check netlist.json --contract hardware-contract.json --form
 | R2 | ADC 采样网络必须有 RC 低通（抗混叠） |
 | R3 | 采样电阻两端必须是独立开尔文网络 |
 | R4 | 引脚必须在器件合法引脚集内 |
-| R5 | 每个电源网络必须有的对地去耦电容 |
+| R5 | 每个电源网络必须有对地去耦电容 |
 | R6 | DNP 器件不应参与实际网络连接 |
+| R7 | 电容两端不得接在同一网络（等价被短接） |
 
 ## 接入方式
 
