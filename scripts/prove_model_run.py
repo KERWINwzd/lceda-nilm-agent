@@ -3,6 +3,9 @@
 设计目的（赛事报名"同一任务实测厂商越多加分越多"）：
   用户在 WorkBuddy 界面把会话模型切到 DeepSeek 后，运行本脚本：
     python scripts/prove_model_run.py --expect-model deepseek --out demo/deepseek_run_evidence.json
+  若会话模型代号与厂商 key 不同（如腾讯混元厂商 key=hunyuan、会话标识=hy4flash），
+  用 --identity-key 指定环境匹配关键字（证据仍如实记录原始环境值）：
+    python scripts/prove_model_run.py --expect-model hunyuan --identity-key hy4 --out demo/hunyuan_run_evidence.json
   脚本自动：
     1) 从会话环境读取当前模型身份（CODEBUDDY_CURRENT_MODEL_ID 等），记录下来；
        —— 这证明"这段闭环是在哪个模型会话驱动的"，无需 API Key；
@@ -74,10 +77,16 @@ def run_check(netlist: str, project: str = "model-run") -> dict:
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--expect-model", default="deepseek",
-                    help="期望的模型标识关键字；检测到不符会给出警告但仍记录真实值")
+                    help="厂商 key（用于 claimed_model / project 标签 / 矩阵识别）")
+    ap.add_argument("--identity-key", default=None,
+                    help="会话环境模型标识的匹配关键字；默认与 --expect-model 相同。"
+                         "当模型代号与厂商 key 不同时显式指定，如混元 --expect-model hunyuan --identity-key hy4")
     ap.add_argument("--out", default=os.path.join(ROOT, "demo", "deepseek_run_evidence.json"))
     ns = ap.parse_args()
 
+    # 厂商 key 与会话模型代号解耦：前者用于矩阵识别，后者用于环境身份匹配。
+    # 例：腾讯混元厂商 key=hunyuan，但 WorkBuddy 会话标识为 hy4flash。
+    identity_key = ns.identity_key or ns.expect_model
     identity = detect_model()
     # project 名随厂商动态生成，避免 qwen 证据里出现 "deepseek-run" 误导评委
     project_label = f"{ns.expect_model}-run"
@@ -86,16 +95,17 @@ def main() -> int:
 
     seq = [step_bad["exit_code"], step_good["exit_code"]]
     model_text = json.dumps(identity["env"], ensure_ascii=False).lower()
-    model_matched = ns.expect_model.lower() in model_text
+    model_matched = identity_key.lower() in model_text
 
     evidence = {
         "kind": "model-run-evidence",
         "claimed_model": ns.expect_model,
+        "identity_key": identity_key,
         "model_identity": identity,
         "model_id_matched": model_matched,
         "model_id_note": (
-            "会话环境未出现期望模型标识；请确认已在 WorkBuddy 界面切换会话模型后重跑。"
-            if not model_matched else "会话环境检测到期望模型标识。"
+            f"会话环境未出现身份关键字 '{identity_key}'；请确认已在 WorkBuddy 界面切换会话模型后重跑。"
+            if not model_matched else f"会话环境检测到身份关键字 '{identity_key}'。"
         ),
         "task": "同一任务：check(bad_multiple.json) → 按 fix_hint 修正 → check(good.json)",
         "steps": {"violation": step_bad, "after_fix": step_good},
@@ -107,7 +117,8 @@ def main() -> int:
         json.dump(evidence, f, ensure_ascii=False, indent=2)
 
     print(f"当前会话模型环境: {identity['env'] or '(未检测到模型标识环境变量)'}")
-    print(f"期望模型标识 '{ns.expect_model}': {'匹配' if model_matched else '未匹配（见证据说明）'}")
+    print(f"厂商 '{ns.expect_model}' / 身份关键字 '{identity_key}': "
+          f"{'匹配' if model_matched else '未匹配（见证据说明）'}")
     print(f"退出码序列: {seq}  闭环: {'成立' if evidence['loop_ok'] else '失败'}")
     print(f"证据已写入: {ns.out}")
     return 0 if evidence["loop_ok"] else 1
