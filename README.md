@@ -11,7 +11,7 @@
 | --- | --- |
 | 实质接入 CLI 或 .eprj3 数据 | `lceda_nilm/cli.py` 真实调用 `lceda-pro` 的 `doctor` / `invoke` / `getNetlist('JLCEDA')`；`datasource.py` 解析 `.eprj3` 离线工程 |
 | AI Agent 赛道须接入模型 | SKILL.md 定义 Agent 闭环：模型改图 → 本工具 check → 按退出码自修复；`model_adapter/` 覆盖 10 家全球模型厂商 |
-| 多模型兼容性加分 | 3 类协议族覆盖报名 10 家厂商，同一任务实测，`docs/COMPAT_MATRIX.md`（即 COMPAT_MATRIX）+ `demo/cross_model_evidence.json`，详见 `docs/CROSS_MODEL.md` |
+| 多模型兼容性加分 | 3 类协议族覆盖报名 10 家厂商；**已实测 5 家**（DeepSeek/Qwen/GLM/Kimi/混元，均 RUN-PROVED），其余仅作协议兼容覆盖、不宣称实测。`docs/COMPAT_MATRIX.md` + `demo/*_run_evidence.json`，详见 `docs/CROSS_MODEL.md` |
 | 原创开发 | 赛事期间新建仓库，见 Git 连续提交记录 |
 | 中文 README + 目标验收表 | 本文件 + `docs/ACCEPTANCE.md` |
 | ≥3 个可运行测试案例 | `tests/` 下 32 个 unittest + 多类工程 fixture，全部可跑 |
