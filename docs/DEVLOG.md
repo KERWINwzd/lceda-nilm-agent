@@ -190,6 +190,22 @@
 - 矩阵重生成：`run_proved=[deepseek,qwen,glm,kimi]`、`run_claimed=[]`；30/30 测试通过；
   README / ACCEPTANCE / CROSS_MODEL / RUNBOOK / 本日志同步。
 
+## 2026-12-10（18:30）— 第五家：混元 hy4flash，暴露并修复"厂商 key ≠ 会话代号"兼容问题
+
+- 用户切到混元 hy4flash。探测环境得 `CODEBUDDY_CURRENT_MODEL_ID=hy4flash`，
+  但矩阵厂商 key 是 `hunyuan`。直接 `--expect-model hunyuan` 会误判为身份未匹配。
+- 修复 `scripts/prove_model_run.py`：新增 `--identity-key` 参数，把厂商 key（证据归属、
+  project 标签、矩阵识别）与会话模型代号（环境身份匹配）解耦；证据新增 `identity_key` 字段，
+  环境原始值 `hy4flash` 如实记录，`model_id_matched=true` 由真实环境值匹配得出——不伪造。
+- 用 `--expect-model hunyuan --identity-key hy4` 取证成功：退出码 `[1,0]`、
+  `project=hunyuan-run`、违规 R2/R3/R4 与前四家一致，证据 `demo/hunyuan_run_evidence.json`。
+- 新增 2 条防回归测试：`identity_key` 解耦行为（子进程注入测试环境值）+ 混元证据被矩阵识别为 RUN-PROVED。
+  **32/32 测试通过**，`py -3.10 -m compileall` 通过。
+- 矩阵摘要：`run_proved=[deepseek,qwen,kimi,glm,hunyuan]`、`run_claimed=[]`；
+  README / ACCEPTANCE（A9→32、A21 五家、新增 A22）/ CROSS_MODEL / RUNBOOK / 本日志同步。
+- **意义**：这是继 Qwen 暴露 Python ≤3.11 语法 bug 之后，第二家模型实测才暴露的真实兼容缺陷，
+  再次印证赛事"多模型实测加分"的工程价值。
+
 ## 后续计划
 - [ ] 视官方公布的评分权重调整规则优先级与文档。
 - [x] 通义 agent 用修复后代码重跑 `prove_model_run.py --expect-model qwen`，并入矩阵（已完成，身份升级 RUN-PROVED）。
