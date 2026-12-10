@@ -74,9 +74,10 @@ lceda-pro CLI ──invoke──▶ eda.sch_Netlist.getNetlist('JLCEDA')  ─┐
 
 - **同一任务**：所有厂商共用一份 System Prompt、工具定义与退出码语义；
 - **实测证据**：10 家 × 8 维矩阵见 `docs/COMPAT_MATRIX.md`，结构化记录见 `demo/cross_model_evidence.json`；
-- **真实性**：协议/工具/闭环为离线回放实测；DeepSeek 环境检出身份（`RUN-PROVED`）、通义 Qwen4-Max 会话声明身份（`RUN-CLAIMED`），两者闭环均真实 `[1,0]` 但证据强度分级标注，其余厂商无 Key 时标 `NO-KEY`、不伪造；
+- **真实性**：协议/工具/闭环为离线回放实测；DeepSeek（`deepseek-v4.1-flash`）与通义 Qwen4-Max（`custom-local:qwen4-max`）均由**会话环境自动检出模型身份**，闭环真实 `[1,0]`，矩阵标 `RUN-PROVED`；首次 Qwen 的会话声明证据作为历史记录保留（`RUN-CLAIMED` 机制仍在，见手册），其余厂商无 Key 时标 `NO-KEY`、不伪造；
 - **一键复现**：`python scripts/run_cross_model.py`；详细说明见 `docs/CROSS_MODEL.md`。
 - **DeepSeek 会话接力（已完成）**：在 DeepSeek 会话运行 `python scripts/prove_model_run.py --expect-model deepseek`，产出 `demo/deepseek_run_evidence.json`（模型 `deepseek-v4.1-flash`，退出码 `[1,0]`）；手册见 `docs/DEEPSEEK_RUNBOOK.md`。
+- **通义会话接力（已完成）**：在 Qwen4-Max 会话运行 `python scripts/prove_model_run.py --expect-model qwen --out demo/qwen_run_evidence.json`，产出 `demo/qwen_run_evidence.json`（`model_id_matched=true`，退出码 `[1,0]`）；该会话还自主完成"读契约 → 手动跑违规/合规检查 → 按 fix_hint 分析"的工具闭环，比单纯脚本证据更强。
 
 ## 内置规则
 
@@ -110,7 +111,7 @@ python -m unittest discover -s tests -v
 - `tests/fixtures/bad_multiple.json` — 抗混叠缺失 + 幻觉引脚 + 开尔文违规，期望 3 条违规
 - 电容短接（R7）：`test_r7_custom_short` 构造两端同网的电容必须拦截；真实工程 C2 曾因两端都接 3V3 被 R7 抓出，修复为 1→3V3 / 2→GND 后由 `test_r7_clean_on_real_netlist` 锁定不误报
 - 真实工程全绿：`TestRealProjectGreen` 对 `tests/fixtures/real_netlist.json` 跑 R1–R7 全部通过、退出码 0
-- 确定性测试：20 次连跑报告 SHA-256 完全一致（当前共 13 个测试）
+- 确定性测试：20 次连跑报告 SHA-256 完全一致（当前共 30 个测试）
 
 ## 演示视频
 
