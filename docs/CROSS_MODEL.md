@@ -71,6 +71,13 @@
   证据如实记录环境原值，退出码 `[1,0]`，证据 `demo/hunyuan_run_evidence.json`；
 - 五家违规项完全一致（R2/R3/R4），`project` 标签均跟随厂商，无跨厂商残留，直接佐证同一任务跨模型一致性。
 
+> **豆包案例（2026-12-10，诚实边界示范）**：豆包 agent 的会话环境只有 `OLLAMA_*` 变量、没有
+> `CODEBUDDY_CURRENT_MODEL_ID`，取证脚本如实记 `model_id_matched=false`。该次闭环 `[1,0]`
+> 真实成立（违规 R2/R3/R4 → 修正 → 全绿），但模型身份无法自证，因此 **不标 `RUN-PROVED`**，
+> 矩阵 D8 保持 `NO-KEY`。原始闭环记录保留在 `demo/doubao_loop_only_evidence.json`
+> （文件名刻意不匹配 `*_run_evidence.json`，不参与矩阵识别），待该模型在能检出身份的会话
+> 重跑后再升级。宁可少一家，也不在证据链里塞入无法自证的主张。
+
 ### 第 3 层：在线调用实测（可选，填 Key 后补）
 - `model_adapter/live.py` 用标准库实现三类协议的真实 HTTP 调用；
 - 未填 Key 时返回 `SKIP`，**明确标注未实测**；
