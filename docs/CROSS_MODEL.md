@@ -110,10 +110,23 @@ python -m unittest discover -s tests -v
 - `docs/COMPAT_MATRIX.md` — 可提交的兼容性矩阵（10 家 × 8 维）
 - `demo/cross_model_evidence.json` — 结构化验证记录（提交时作为"验证记录"证据）
 
-## 六、提交建议
+## 六、提交建议（报名填报口径：只填已实测的）
 
-报名表填的 10 家厂商，在提交作品时附上：
-1. 本矩阵（`docs/COMPAT_MATRIX.md`）说明 10 家协议兼容均实测通过；
-2. 验证记录 JSON（`demo/cross_model_evidence.json`）含每家退出码序列与违规 ID；
-3. 附上五份 `demo/*_run_evidence.json`（DeepSeek/Qwen/GLM/Kimi/混元，会话环境自动检出身份、同一任务闭环 `[1,0]`、违规项一致），以及通义自主调用工具的对话记录；
-4. 若能提供任一厂商的 API Key，再补 `model_adapter live` 的在线截图，证据更完整。
+**报名表只填已实测的 5 家**，每家附对应证据文件：
+
+| 报名厂商 | 会话模型标识 | 证据文件 | D8 |
+| --- | --- | --- | --- |
+| DeepSeek | `deepseek-v4.1-flash` | `demo/deepseek_run_evidence.json` | RUN-PROVED |
+| 通义千问 | `custom-local:qwen4-max` | `demo/qwen_run_evidence.json` | RUN-PROVED |
+| 智谱 GLM | `glm-5.3-flash` | `demo/glm_run_evidence.json` | RUN-PROVED |
+| Moonshot Kimi | `kimi-k2.8-preview` | `demo/kimi_run_evidence.json` | RUN-PROVED |
+| 腾讯混元 | `hy4flash`（厂商 key=hunyuan） | `demo/hunyuan_run_evidence.json` | RUN-PROVED |
+
+其余 5 家（OpenAI GPT、豆包、文心一言、Claude、Gemini）**仅作协议兼容性覆盖说明，不宣称已实测模型运行**，
+矩阵 D8 如实标 `NO-KEY`；豆包的闭环记录另存 `demo/doubao_loop_only_evidence.json`，不参与矩阵识别。
+
+提交附件：
+1. `docs/COMPAT_MATRIX.md`（10 家 × 8 维：5 家 RUN-PROVED、5 家 NO-KEY，离线 7/7 全 PASS）；
+2. `demo/cross_model_evidence.json`（每家退出码序列与违规 ID）；
+3. 上述 5 份 `demo/*_run_evidence.json`；
+4. （可选）任一厂商 API Key 的 `model_adapter live` 在线截图。
