@@ -115,7 +115,9 @@ python scripts/prove_model_run.py --expect-model qwen --out demo/qwen_run_eviden
 | --- | --- | --- | --- |
 | DeepSeek `deepseek-v4.1-flash` | `6171f261…` | `demo/deepseek_run_evidence.json` | RUN-PROVED |
 | 通义 Qwen4-Max `custom-local:qwen4-max` | `eff6275b…` | `demo/qwen_run_evidence.json` | RUN-PROVED |
+| 智谱 GLM `glm-5.3-flash` | `354b2e45…` | `demo/glm_run_evidence.json` | RUN-PROVED |
 
 通义第二次取证已获得环境标识，`model_id_matched=true`，因此从 `RUN-CLAIMED` 升级为 `RUN-PROVED`；
 矩阵由 `audit.py` 自动识别，重跑路径 C 的矩阵命令即可，无需手工改代码。
-`scripts/prove_model_run.py` 的 `project` 标签按 `--expect-model` 动态生成，避免通义证据里残留 `deepseek-run`。
+`scripts/prove_model_run.py` 的 `project` 标签按 `--expect-model` 动态生成（GLM 取证实测生效，`glm-run` 无残留）。
+三家违规项完全一致（R2/R3/R4），同一任务跨模型一致性得到直接佐证。
