@@ -33,7 +33,7 @@ D8 是分级证据：`RUN-PROVED` = 会话环境自动检出模型身份（model
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | DeepSeek | deepseek-chat | openai | PASS | PASS | PASS | PASS | PASS | PASS | PASS | RUN-PROVED | 7/7 |
 | OpenAI GPT | gpt-4o-mini | openai | PASS | PASS | PASS | PASS | PASS | PASS | PASS | NO-KEY | 7/7 |
-| 通义千问 Qwen | qwen-plus | openai | PASS | PASS | PASS | PASS | PASS | PASS | PASS | RUN-CLAIMED | 7/7 |
+| 通义千问 Qwen | qwen-plus | openai | PASS | PASS | PASS | PASS | PASS | PASS | PASS | RUN-PROVED | 7/7 |
 | 豆包 Doubao | doubao-seed-1-6 | openai | PASS | PASS | PASS | PASS | PASS | PASS | PASS | NO-KEY | 7/7 |
 | Kimi | moonshot-v1-8k | openai | PASS | PASS | PASS | PASS | PASS | PASS | PASS | NO-KEY | 7/7 |
 | 智谱 GLM | glm-4-flash | openai | PASS | PASS | PASS | PASS | PASS | PASS | PASS | NO-KEY | 7/7 |
@@ -52,15 +52,14 @@ D8 是分级证据：`RUN-PROVED` = 会话环境自动检出模型身份（model
 
 - 10 家厂商退出码序列均一致：`[1, 0]`（违规检出 → 修正 → 全绿）
 - 离线满分厂商：10/10
-- 真实运行·环境检出（RUN-PROVED）：deepseek
-- 真实运行·会话声明（RUN-CLAIMED）：qwen
+- 真实运行·环境检出（RUN-PROVED）：deepseek, qwen
+- 真实运行·会话声明（RUN-CLAIMED）：无
 - 同一任务：`check(bad_multiple.json, contract.json)` → 违规 R2/R3/R4 → `check(good.json, contract.json)` → PASS
 
 ### 真实运行证据明细
 
 - **DeepSeek** `RUN-PROVED`：模型 `deepseek-v4.1-flash`，会话 `6171f261-e997-47dc-941d-c309a5cee5e2`，取证时间 `2026-12-09T20:37:19.430524+08:00`，证据 `demo/deepseek_run_evidence.json`
-- **通义千问 Qwen** `RUN-CLAIMED`：模型 `Qwen4-Max`，会话 `（证据未记录）`，取证时间 `2026-12-09T21:54:54.988024+08:00`，证据 `demo/qwen_run_evidence.json`
-  - 身份来源：**会话声明**（`demo/qwen_session_statement.json`），环境未提供模型标识变量，无法自动证明；工具闭环与退出码为真实执行。
+- **通义千问 Qwen** `RUN-PROVED`：模型 `custom-local:qwen4-max`，会话 `eff6275b-dea4-43a6-9f3e-31bcd6314b3f`，取证时间 `2026-12-10T18:06:18.352963+08:00`，证据 `demo/qwen_run_evidence.json`
 
 ## 如何补其它厂商的实测证据
 
@@ -74,4 +73,4 @@ D8 是分级证据：`RUN-PROVED` = 会话环境自动检出模型身份（model
 2. **在线 API（需自备 Key）**：`export DEEPSEEK_API_KEY=sk-xxx` 后
    `python -m model_adapter live deepseek`。
 
-> 生成日期：2026-12-09
+> 生成日期：2026-12-10
