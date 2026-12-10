@@ -37,7 +37,7 @@ D8 是分级证据：`RUN-PROVED` = 会话环境自动检出模型身份（model
 | 豆包 Doubao | doubao-seed-1-6 | openai | PASS | PASS | PASS | PASS | PASS | PASS | PASS | NO-KEY | 7/7 |
 | Kimi | moonshot-v1-8k | openai | PASS | PASS | PASS | PASS | PASS | PASS | PASS | RUN-PROVED | 7/7 |
 | 智谱 GLM | glm-4-flash | openai | PASS | PASS | PASS | PASS | PASS | PASS | PASS | RUN-PROVED | 7/7 |
-| 混元 Hunyuan | hunyuan-turbo | openai | PASS | PASS | PASS | PASS | PASS | PASS | PASS | NO-KEY | 7/7 |
+| 混元 Hunyuan | hunyuan-turbo | openai | PASS | PASS | PASS | PASS | PASS | PASS | PASS | RUN-PROVED | 7/7 |
 | Claude | claude-3-5-haiku-latest | anthropic | PASS | PASS | PASS | PASS | PASS | PASS | PASS | NO-KEY | 7/7 |
 | Gemini | gemini-2.0-flash | gemini | PASS | PASS | PASS | PASS | PASS | PASS | PASS | NO-KEY | 7/7 |
 | 文心一言 ERNIE | ernie-4.0-8k | openai | PASS | PASS | PASS | PASS | PASS | PASS | PASS | NO-KEY | 7/7 |
@@ -52,7 +52,7 @@ D8 是分级证据：`RUN-PROVED` = 会话环境自动检出模型身份（model
 
 - 10 家厂商退出码序列均一致：`[1, 0]`（违规检出 → 修正 → 全绿）
 - 离线满分厂商：10/10
-- 真实运行·环境检出（RUN-PROVED）：deepseek, qwen, kimi, glm
+- 真实运行·环境检出（RUN-PROVED）：deepseek, qwen, kimi, glm, hunyuan
 - 真实运行·会话声明（RUN-CLAIMED）：无
 - 同一任务：`check(bad_multiple.json, contract.json)` → 违规 R2/R3/R4 → `check(good.json, contract.json)` → PASS
 
@@ -62,6 +62,7 @@ D8 是分级证据：`RUN-PROVED` = 会话环境自动检出模型身份（model
 - **通义千问 Qwen** `RUN-PROVED`：模型 `custom-local:qwen4-max`，会话 `eff6275b-dea4-43a6-9f3e-31bcd6314b3f`，取证时间 `2026-12-10T18:06:18.352963+08:00`，证据 `demo/qwen_run_evidence.json`
 - **Kimi** `RUN-PROVED`：模型 `kimi-k2.8-preview`，会话 `354b2e45-98ef-4bf5-a2ef-48acf2343cb8`，取证时间 `2026-12-10T18:27:33.250174+08:00`，证据 `demo/kimi_run_evidence.json`
 - **智谱 GLM** `RUN-PROVED`：模型 `glm-5.3-flash`，会话 `354b2e45-98ef-4bf5-a2ef-48acf2343cb8`，取证时间 `2026-12-10T18:21:55.970143+08:00`，证据 `demo/glm_run_evidence.json`
+- **混元 Hunyuan** `RUN-PROVED`：模型 `hy4flash`，会话 `354b2e45-98ef-4bf5-a2ef-48acf2343cb8`，取证时间 `2026-12-10T18:31:36.338235+08:00`，证据 `demo/hunyuan_run_evidence.json`
 
 ## 如何补其它厂商的实测证据
 
