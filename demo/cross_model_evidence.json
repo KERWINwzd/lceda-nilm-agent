@@ -1,6 +1,6 @@
 {
   "kind": "cross-model-compat-evidence",
-  "date": "2026-12-09",
+  "date": "2026-12-10",
   "summary": {
     "vendors": 10,
     "protocols": {
@@ -10,11 +10,10 @@
     },
     "all_offline_pass": true,
     "run_proved": [
-      "deepseek"
-    ],
-    "run_claimed": [
+      "deepseek",
       "qwen"
     ],
+    "run_claimed": [],
     "key_configured": [],
     "offline_full_score_vendors": 10
   },
@@ -105,7 +104,7 @@
         "D5": "PASS",
         "D6": "PASS",
         "D7": "PASS",
-        "D8": "RUN-CLAIMED"
+        "D8": "RUN-PROVED"
       },
       "offline_score": 7,
       "max_offline_score": 7,
@@ -120,13 +119,11 @@
       ],
       "run_evidence": {
         "file": "demo/qwen_run_evidence.json",
-        "model_id": "Qwen4-Max",
-        "session_id": null,
-        "captured_at": "2026-12-09T21:54:54.988024+08:00",
-        "model_id_matched": false,
-        "grade": "RUN-CLAIMED",
-        "declared_model": "Qwen4-Max",
-        "statement_file": "demo/qwen_session_statement.json"
+        "model_id": "custom-local:qwen4-max",
+        "session_id": "eff6275b-dea4-43a6-9f3e-31bcd6314b3f",
+        "captured_at": "2026-12-10T18:06:18.352963+08:00",
+        "model_id_matched": true,
+        "grade": "RUN-PROVED"
       }
     },
     {
