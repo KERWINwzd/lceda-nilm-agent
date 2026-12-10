@@ -154,9 +154,27 @@
   `report.py` 矩阵 D8 明细标注身份来源；手册/CROSS_MODEL 补充分级说明。
 - 30 测试全过（新增通义分级 + 摘要字段测试）；矩阵 DeepSeek=RUN-PROVED、通义=RUN-CLAIMED。
 
+## 2026-12-10 — 通义二次取证收尾：身份升级 RUN-PROVED + 证据标签纠偏
+
+- 用户给出 WorkBuddy 分享页，从中提取真实对话记录确认：通义 agent 已按手册"路径 B"完成模型自主调用工具闭环
+  （自检环境 → 读 SKILL.md/README.md → 复述工具契约 → 手动跑违规检查 → 按 fix_hint 分析修复 → 手动跑合规检查 → 取证脚本）。
+- 第二次会话环境含 `CODEBUDDY_CURRENT_MODEL_ID=custom-local:qwen4-max`、`session_id=eff6275b…`、
+  `model_id_matched=true`、退出码 `[1,0]`。身份可自动证明，证据等级从首次的 `RUN-CLAIMED` 升级为 `RUN-PROVED`。
+  首次的 `qwen_session_statement.json` 保留为历史证据，不再作为升级依据。
+- 通义 agent 实操发现一个真问题：`prove_model_run.py` 把 `project` 硬编码为 `deepseek-run`，
+  导致通义证据里出现误导性标签。修复为 `project_label = f"{expect_model}-run"` 动态生成；
+  并把已产出的 `demo/qwen_run_evidence.json` 两处历史标签改为 `qwen-run`，
+  **未改动**身份、会话 ID、时间戳、退出码、违规项等任何实质证据字段。
+- 重新生成矩阵与结构化证据：`audit.py` 自动识别通义 D8=RUN-PROVED，摘要
+  `run_proved=[deepseek,qwen]`、`run_claimed=[]`，10 家离线分仍为 7/7 全 PASS。
+- 测试同步：`test_qwen_run_claimed_…` 改为 `test_qwen_run_proved_from_real_evidence`，
+  新增两条断言锁定证据与脚本中的 project 标签必须跟随厂商（防硬编码回归）；
+  摘要断言改为 qwen 属于 run_proved。全量 **30/30 通过**，`py -3.10 -m compileall` 通过。
+- README / ACCEPTANCE（A20 升级、新增 A21）/ CROSS_MODEL / RUNBOOK / 本日志同步更新。
+
 ## 后续计划
 - [ ] 视官方公布的评分权重调整规则优先级与文档。
-- [ ] 通义 agent 用修复后代码重跑 `prove_model_run.py --expect-model qwen`，并入矩阵。
+- [x] 通义 agent 用修复后代码重跑 `prove_model_run.py --expect-model qwen`，并入矩阵（已完成，身份升级 RUN-PROVED）。
 - [ ] （可选）提供任一厂商 API Key，跑 `model_adapter live` 补在线实测证据，让 D8 从 NO-KEY 变 PASS。
 - [ ] 可选：真人出镜解说视频补录 / 云端工程导出到本地 / 按赛事通知补齐提交材料。
 - [ ] 可选：整理原理图画布布局（当前器件集中在左下角，不影响网表正确性）。
