@@ -8,12 +8,13 @@
   D5 退出码闭环      - 违规(1)→修正→全绿(0) 是否成立
   D6 fix_hint 可读   - 违规报告是否带可执行的修复建议
   D7 工具结果回灌    - 结果能否按该族格式回灌给模型
-  D8 真实模型运行    - RUN-PROVED(会话接力实测) / READY(Key就绪) / NO-KEY
+  D8 真实模型运行    - RUN-PROVED(环境检出身份) / RUN-CLAIMED(会话声明身份) / READY / NO-KEY
 
 注意诚实边界：D1-D7 是离线回放实测（协议+工具+闭环真实执行）。
-D8 的 RUN-PROVED 仅当 demo/<厂商>_run_evidence.json 中 model_id_matched=true
-且 loop_ok=true 时才置位——该证据由用户在切换到目标模型的 WorkBuddy 会话中
-运行 scripts/prove_model_run.py 真实产生；否则 READY/NO-KEY，绝不伪造。
+D8 分级：RUN-PROVED 需 demo/<厂商>_run_evidence.json 中 model_id_matched=true
+（环境自动检出身份）；RUN-CLAIMED 为闭环真实执行但环境无模型标识、改由
+demo/<厂商>_session_statement.json 声明身份（强度较低，矩阵如实标注）。
+两者都必须 loop_ok=true 且退出码 [1,0]，否则 READY/NO-KEY，绝不伪造。
 """
 from __future__ import annotations
 
@@ -71,7 +72,7 @@ DIM_NAMES = {
     "D5": "退出码闭环",
     "D6": "fix_hint 可读",
     "D7": "工具结果回灌",
-    "D8": "真实模型运行(RUN-PROVED=会话接力实测)",
+    "D8": "真实模型运行(PROVED=环境检出/CLAIMED=会话声明)",
 }
 
 
@@ -80,11 +81,16 @@ def _yn(cond: bool) -> str:
 
 
 def find_run_evidence(provider_key: str) -> Optional[Dict[str, Any]]:
-    """查找某厂商的会话接力运行证据，严格校验后才认可。
+    """查找某厂商的会话接力运行证据，严格校验后分级认可。
 
     证据文件名约定：demo/<provider_key>_run_evidence.json
-    真实性校验：claimed_model 匹配 provider key、model_id_matched=true、loop_ok=true、
-    退出码序列为 [1,0]。任一不满足则不认可。
+    公共校验：kind、claimed_model 匹配 provider key、loop_ok=true、退出码序列 [1,0]。
+
+    分级（诚实边界）：
+      RUN-PROVED  model_id_matched=true —— 会话环境自动检出模型身份，最高等级；
+      RUN-CLAIMED model_id_matched=false 但存在 demo/<key>_session_statement.json
+                  声明式证据（会话称由该模型驱动，但环境无标识无法自动证明）—— 次等级。
+    两者都算"真实跑过闭环"，但身份证据强度不同，矩阵中明确区分。
     """
     demo_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "demo")
     for path in glob.glob(os.path.join(demo_dir, "*_run_evidence.json")):
@@ -97,16 +103,43 @@ def find_run_evidence(provider_key: str) -> Optional[Dict[str, Any]]:
             continue
         if str(ev.get("claimed_model", "")).lower() != provider_key.lower():
             continue
-        if not ev.get("model_id_matched") or not ev.get("loop_ok"):
+        if not ev.get("loop_ok") or ev.get("exit_sequence") != [1, 0]:
             continue
-        if ev.get("exit_sequence") != [1, 0]:
-            continue
-        return {
+
+        env = ev.get("model_identity", {}).get("env", {}) or {}
+        model_id = env.get("CODEBUDDY_CURRENT_MODEL_ID", "")
+        base = {
             "file": os.path.relpath(path, os.path.dirname(demo_dir)).replace("\\", "/"),
-            "model_id": ev.get("model_identity", {}).get("env", {}).get("CODEBUDDY_CURRENT_MODEL_ID", ""),
+            "model_id": model_id,
             "session_id": ev.get("model_identity", {}).get("session_id", ""),
             "captured_at": ev.get("model_identity", {}).get("captured_at", ""),
+            "model_id_matched": bool(ev.get("model_id_matched")),
         }
+
+        if ev.get("model_id_matched") and model_id:
+            base["grade"] = "RUN-PROVED"
+            base["model_id"] = model_id
+            return base
+
+        # 环境未检出身份：尝试读取会话声明式证据
+        stmt_path = os.path.join(demo_dir, f"{provider_key}_session_statement.json")
+        if os.path.exists(stmt_path):
+            try:
+                with open(stmt_path, encoding="utf-8") as f:
+                    stmt = json.load(f)
+            except (OSError, json.JSONDecodeError):
+                stmt = {}
+            if (stmt.get("kind") == "model-identity-statement"
+                    and str(stmt.get("provider_key", "")).lower() == provider_key.lower()
+                    and stmt.get("declared_model")):
+                base["grade"] = "RUN-CLAIMED"
+                base["declared_model"] = stmt["declared_model"]
+                base["statement_file"] = f"demo/{provider_key}_session_statement.json"
+                base["model_id"] = stmt["declared_model"]  # 展示用
+                return base
+        # 无身份证据、无声明：不认可为真实运行
+        return None
+    return None
     return None
 
 
@@ -174,10 +207,10 @@ def audit_provider(provider: Provider) -> AuditRow:
     except Exception:  # noqa: BLE001
         row.dims["D7"] = "FAIL"
 
-    # D8: 真实模型运行证据优先；其次 API Key 就绪状态
+    # D8: 真实模型运行证据优先（按身份证据强度分级）；其次 API Key 就绪状态
     evidence = find_run_evidence(provider.key)
     if evidence:
-        row.dims["D8"] = "RUN-PROVED"
+        row.dims["D8"] = evidence.get("grade", "RUN-CLAIMED")
         row.run_evidence = evidence
     else:
         configured = bool(os.environ.get(provider.env_key))
@@ -200,7 +233,8 @@ def summary(rows: List[AuditRow]) -> Dict[str, Any]:
         "vendors": total,
         "protocols": protocol_cov,
         "all_offline_pass": all_offline,
-        "real_run_proved": [r.provider.key for r in rows if r.dims["D8"] == "RUN-PROVED"],
+        "run_proved": [r.provider.key for r in rows if r.dims["D8"] == "RUN-PROVED"],
+        "run_claimed": [r.provider.key for r in rows if r.dims["D8"] == "RUN-CLAIMED"],
         "key_configured": [r.provider.key for r in rows if r.dims["D8"] == "READY"],
         "offline_full_score_vendors": sum(
             1 for r in rows if r.offline_score == r.max_offline_score),
