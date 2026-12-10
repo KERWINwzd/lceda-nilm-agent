@@ -14,7 +14,7 @@
 | 多模型兼容性加分 | 3 类协议族覆盖报名 10 家厂商，同一任务实测，`docs/COMPAT_MATRIX.md`（即 COMPAT_MATRIX）+ `demo/cross_model_evidence.json`，详见 `docs/CROSS_MODEL.md` |
 | 原创开发 | 赛事期间新建仓库，见 Git 连续提交记录 |
 | 中文 README + 目标验收表 | 本文件 + `docs/ACCEPTANCE.md` |
-| ≥3 个可运行测试案例 | `tests/` 下 30 个 unittest + 多类工程 fixture，全部可跑 |
+| ≥3 个可运行测试案例 | `tests/` 下 32 个 unittest + 多类工程 fixture，全部可跑 |
 | 演示视频 | `demo/demo.mp4`（110 秒，6 场景完整演示）+ `docs/DEMO_SCRIPT.md` |
 | 连续开发记录 | `docs/DEVLOG.md` + Git commit |
 
@@ -74,12 +74,13 @@ lceda-pro CLI ──invoke──▶ eda.sch_Netlist.getNetlist('JLCEDA')  ─┐
 
 - **同一任务**：所有厂商共用一份 System Prompt、工具定义与退出码语义；
 - **实测证据**：10 家 × 8 维矩阵见 `docs/COMPAT_MATRIX.md`，结构化记录见 `demo/cross_model_evidence.json`；
-- **真实性**：协议/工具/闭环为离线回放实测；DeepSeek（`deepseek-v4.1-flash`）、通义 Qwen4-Max（`custom-local:qwen4-max`）、智谱 GLM（`glm-5.3-flash`）与 Moonshot Kimi（`kimi-k2.8-preview`）四家均由**会话环境自动检出模型身份**，闭环真实 `[1,0]`，矩阵标 `RUN-PROVED`；首次 Qwen 的会话声明证据作为历史记录保留（`RUN-CLAIMED` 机制仍在，见手册），其余厂商无 Key 时标 `NO-KEY`、不伪造；
+- **真实性**：协议/工具/闭环为离线回放实测；DeepSeek（`deepseek-v4.1-flash`）、通义 Qwen4-Max（`custom-local:qwen4-max`）、智谱 GLM（`glm-5.3-flash`）、Moonshot Kimi（`kimi-k2.8-preview`）与腾讯混元（`hy4flash`）五家均由**会话环境自动检出模型身份**，闭环真实 `[1,0]`，矩阵标 `RUN-PROVED`；首次 Qwen 的会话声明证据作为历史记录保留（`RUN-CLAIMED` 机制仍在，见手册），其余厂商无 Key 时标 `NO-KEY`、不伪造；
 - **一键复现**：`python scripts/run_cross_model.py`；详细说明见 `docs/CROSS_MODEL.md`。
 - **DeepSeek 会话接力（已完成）**：在 DeepSeek 会话运行 `python scripts/prove_model_run.py --expect-model deepseek`，产出 `demo/deepseek_run_evidence.json`（模型 `deepseek-v4.1-flash`，退出码 `[1,0]`）；手册见 `docs/DEEPSEEK_RUNBOOK.md`。
 - **通义会话接力（已完成）**：在 Qwen4-Max 会话运行 `python scripts/prove_model_run.py --expect-model qwen --out demo/qwen_run_evidence.json`，产出 `demo/qwen_run_evidence.json`（`model_id_matched=true`，退出码 `[1,0]`）；该会话还自主完成"读契约 → 手动跑违规/合规检查 → 按 fix_hint 分析"的工具闭环，比单纯脚本证据更强。
 - **GLM 会话接力（已完成）**：在 GLM 会话运行 `python scripts/prove_model_run.py --expect-model glm --out demo/glm_run_evidence.json`，产出 `demo/glm_run_evidence.json`（模型 `glm-5.3-flash`，`model_id_matched=true`，退出码 `[1,0]`）；违规项与前两家完全一致，佐证同一任务跨模型一致性。
 - **Kimi 会话接力（已完成）**：在 Kimi 会话运行 `python scripts/prove_model_run.py --expect-model kimi --out demo/kimi_run_evidence.json`，产出 `demo/kimi_run_evidence.json`（模型 `kimi-k2.8-preview`，`model_id_matched=true`，退出码 `[1,0]`）；第四家同任务闭环一致。
+- **腾讯混元会话接力（已完成）**：混元厂商 key 为 `hunyuan`，但 WorkBuddy 会话标识为 `hy4flash`，用 `--identity-key hy4` 解耦后取证：`python scripts/prove_model_run.py --expect-model hunyuan --identity-key hy4 --out demo/hunyuan_run_evidence.json`；证据如实记录环境原值，`model_id_matched=true`、退出码 `[1,0]`。这暴露并修复了"厂商 key ≠ 会话模型代号"的真实兼容问题（新增 2 条防回归测试）。
 
 ## 内置规则
 
@@ -113,7 +114,7 @@ python -m unittest discover -s tests -v
 - `tests/fixtures/bad_multiple.json` — 抗混叠缺失 + 幻觉引脚 + 开尔文违规，期望 3 条违规
 - 电容短接（R7）：`test_r7_custom_short` 构造两端同网的电容必须拦截；真实工程 C2 曾因两端都接 3V3 被 R7 抓出，修复为 1→3V3 / 2→GND 后由 `test_r7_clean_on_real_netlist` 锁定不误报
 - 真实工程全绿：`TestRealProjectGreen` 对 `tests/fixtures/real_netlist.json` 跑 R1–R7 全部通过、退出码 0
-- 确定性测试：20 次连跑报告 SHA-256 完全一致（当前共 30 个测试）
+- 确定性测试：20 次连跑报告 SHA-256 完全一致（当前共 32 个测试）
 
 ## 演示视频
 
@@ -158,7 +159,7 @@ lceda-nilm-agent/
 │   ├── audit.py              # 兼容性审计 → 矩阵
 │   ├── live.py               # 填 Key 后真实在线调用（零依赖）
 │   └── report.py             # 矩阵 Markdown + 证据 JSON
-├── tests/                    # 30 个单元测试 + 多类 fixture
+├── tests/                    # 32 个单元测试 + 多类 fixture
 ├── references/               # CLI 配方 + NILM 设计规范
 └── docs/                     # 验收表 + 演示脚本 + 开发日志 + 跨模型方案
 ```
