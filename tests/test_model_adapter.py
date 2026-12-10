@@ -147,6 +147,17 @@ class TestAuditMatrix(unittest.TestCase):
         self.assertIn("qwen", qw.run_evidence["model_id"].lower())
         self.assertEqual(qw.run_evidence["file"], "demo/qwen_run_evidence.json")
 
+    def test_hunyuan_run_proved_with_decoupled_identity(self):
+        # 混元：厂商 key=hunyuan，但会话标识为 hy4flash；--identity-key 分离后仍应升级 RUN-PROVED
+        ev_path = os.path.join(ROOT, "demo", "hunyuan_run_evidence.json")
+        if not os.path.exists(ev_path):
+            self.skipTest("混元运行证据文件未生成")
+        rows = {r.provider.key: r for r in audit_all()}
+        hy = rows["hunyuan"]
+        self.assertEqual(hy.dims["D8"], "RUN-PROVED")
+        self.assertIn("hy4", hy.run_evidence["model_id"].lower())
+        self.assertTrue(hy.run_evidence["model_id_matched"])
+
     def test_summary_has_graded_real_run_fields(self):
         s = summary(audit_all())
         self.assertIn("run_proved", s)
@@ -177,11 +188,36 @@ class TestModelRunProof(unittest.TestCase):
         self.assertIn("model_identity", ev)
         self.assertIn("session_id", ev["model_identity"])
         self.assertIn("env", ev["model_identity"])
+        self.assertEqual(ev["identity_key"], "any-model")  # 默认与 expect-model 相同
         # project 标签必须跟随 --expect-model，防止 qwen 证据里残留 deepseek-run
         self.assertEqual(ev["steps"]["violation"]["report_json"]["project"], "any-model-run")
         self.assertEqual(ev["steps"]["after_fix"]["report_json"]["project"], "any-model-run")
         # expect-model 故意用不匹配值，验证脚本如实报 False（不伪造匹配）
         self.assertFalse(ev["model_id_matched"])
+        os.remove(out)
+
+    def test_identity_key_decouples_vendor_from_session_model(self):
+        """厂商 key 与会话模型代号分离：混元厂商=hunyuan，会话标识=hy4flash。"""
+        import tempfile
+        import subprocess as sp
+        out = os.path.join(tempfile.gettempdir(), "lceda_proof_identity_test.json")
+        env = dict(os.environ)
+        env["CODEBUDDY_CURRENT_MODEL_ID"] = "hy4flash-test"
+        r = sp.run([sys.executable,
+                    os.path.join(ROOT, "scripts", "prove_model_run.py"),
+                    "--expect-model", "hunyuan",
+                    "--identity-key", "hy4flash-test",
+                    "--out", out],
+                   capture_output=True, text=True, cwd=ROOT, env=env)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        with open(out, encoding="utf-8") as f:
+            ev = json.load(f)
+        self.assertEqual(ev["claimed_model"], "hunyuan")       # 厂商 key 用于矩阵识别
+        self.assertEqual(ev["identity_key"], "hy4flash-test")  # 会话代号用于身份匹配
+        self.assertTrue(ev["model_id_matched"])
+        self.assertEqual(ev["model_identity"]["env"]["CODEBUDDY_CURRENT_MODEL_ID"],
+                         "hy4flash-test")  # 环境原始值如实记录
+        self.assertEqual(ev["steps"]["violation"]["report_json"]["project"], "hunyuan-run")
         os.remove(out)
 
 
