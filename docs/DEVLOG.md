@@ -206,6 +206,19 @@
 - **意义**：这是继 Qwen 暴露 Python ≤3.11 语法 bug 之后，第二家模型实测才暴露的真实兼容缺陷，
   再次印证赛事"多模型实测加分"的工程价值。
 
+## 2026-12-10（18:37）— 豆包 agent 自主闭环验证，暴露 SKILL.md 规则表缺 R7
+
+- 用户把任务交给豆包 agent（路径 B：模型自主读契约 + 手动跑工具）。它独立完成：
+  读 SKILL.md → 跑 bad_multiple 得退出码 1（R2/R3/R4，fix_hint 复述准确）→ 给出定点修改方案
+  （470Ω + 10nF 抗混叠、SENSE_P/N 差分、U1 换合法引脚）→ 跑 good.json 得退出码 0，闭环成立。
+- 工程分析全部核对无误：good.json 的 R1=470R 串在 CT_OUT→ADC_CT、C1=10nF、
+  ADC_CT=U1.3、SENSE_P/N=U1.4/5、C2/C3=100nF，与实际 fixture 完全一致。
+- 唯一事实错误：它说"共 7 条规则 R1–R6"。根因是 `SKILL.md` 规则表只列到 R6、缺 R7（电容短接），
+  模型据此把 total=7 与 R1–R6 强行缝合。已补全 SKILL.md 为 R1–R7 并注明"共 7 条"。
+- 这是多模型实测暴露的**第三个**真实问题（前两个：Python ≤3.11 f-string 语法、厂商 key≠会话代号）。
+- 豆包证据待补：路径 B 是"模型自主调用工具"的强证据，但矩阵 D8 需
+  `demo/doubao_run_evidence.json`（路径 A），待该会话跑取证脚本后并入。
+
 ## 后续计划
 - [ ] 视官方公布的评分权重调整规则优先级与文档。
 - [x] 通义 agent 用修复后代码重跑 `prove_model_run.py --expect-model qwen`，并入矩阵（已完成，身份升级 RUN-PROVED）。
