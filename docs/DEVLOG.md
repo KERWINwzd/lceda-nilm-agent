@@ -219,6 +219,21 @@
 - 豆包证据待补：路径 B 是"模型自主调用工具"的强证据，但矩阵 D8 需
   `demo/doubao_run_evidence.json`（路径 A），待该会话跑取证脚本后并入。
 
+## 2026-12-10（18:40）— 豆包取证：闭环真实但身份不可证，如实降级为 NO-KEY
+
+- 豆包 agent 按路径 A 跑取证脚本，输出 `当前会话模型环境: (未检测到模型标识环境变量)`、
+  `identity_key=ollama: 未匹配`、`exit_sequence=[1,0]`、`project=doubao-run`。
+- 环境探测显示该会话只有 `OLLAMA_MAX_LOADED_MODELS` / `OLLAMA_MODELS` 两个变量，
+  没有 `CODEBUDDY_CURRENT_MODEL_ID` / `WORKBUDDY_VLM_MODEL` / `CODEBUDDY_MODEL` / `MODEL_ID`，
+  因此填任何 `identity_key` 都匹配不上——是"取不到身份"，不是"填错关键字"。
+- 该 agent 主动判定"这条证据不能当作豆包的模型证据提交，否则等于塞入无法自证的主张"，
+  判断完全正确，予以采纳；矩阵 `find_run_evidence('doubao')` 实测返回 `None`，D8 保持 `NO-KEY`。
+- 处理：把 `demo/doubao_run_evidence.json` 重命名为 `demo/doubao_loop_only_evidence.json`，
+  文件名刻意不匹配 `*_run_evidence.json` 约定，避免矩阵误认与评审误解；
+  CROSS_MODEL 增加"豆包案例"说明诚实边界。
+- 结论：豆包目前只有**闭环证据**（真实、可复现），没有**身份证据**。宁可少一家 PROVED，
+  也不虚报。待该模型在能检出身份的会话重跑，或按 RUN-CLAIMED 补会话声明。
+
 ## 后续计划
 - [ ] 视官方公布的评分权重调整规则优先级与文档。
 - [x] 通义 agent 用修复后代码重跑 `prove_model_run.py --expect-model qwen`，并入矩阵（已完成，身份升级 RUN-PROVED）。
