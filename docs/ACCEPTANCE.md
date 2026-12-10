@@ -24,7 +24,8 @@
 | A17 | 多模型兼容加分 | `python scripts/run_cross_model.py` | 10 家厂商 × 7 离线维全 PASS，退出码序列一致 `[1,0]`，矩阵+证据落盘 | ✅ 已实测 |
 | A18 | 在线调用诚实性 | `python -m model_adapter live deepseek`（无 Key） | 返回 SKIP、不发网络请求、不伪造结果 | ✅ 已验证 |
 | A19 | DeepSeek 会话接力取证 | `demo/deepseek_run_evidence.json` + 矩阵 D8=RUN-PROVED | 模型 `deepseek-v4.1-flash`、会话 `6171f261…`、退出码 [1,0]、model_id_matched=true | ✅ 已实测 |
-| A20 | 通义会话分级取证 | `demo/qwen_run_evidence.json` + `demo/qwen_session_statement.json` | 闭环真实 [1,0]；环境无标识如实记 false，身份靠会话声明 → D8=RUN-CLAIMED，不虚报 PROVED | ✅ 已实测 |
+| A20 | 通义会话取证升级 RUN-PROVED | `demo/qwen_run_evidence.json` + 矩阵 D8=RUN-PROVED | 第二次会话检出 `custom-local:qwen4-max`、`model_id_matched=true`、退出码 [1,0]、`project=qwen-run`；首次无标识的 RUN-CLAIMED 证据与声明文件保留为历史，不覆盖原始事实 | ✅ 已实测 |
+| A21 | 两家模型同一任务真实运行 | `demo/deepseek_run_evidence.json` + `demo/qwen_run_evidence.json` + `docs/COMPAT_MATRIX.md` | DeepSeek/Qwen 均由会话环境自动检出身份、闭环 `[1,0]`；矩阵摘要 `run_proved=[deepseek,qwen]`、`run_claimed=[]`；通义另有"自主读契约→手动跑违规/合规检查→按 fix_hint 分析"的对话记录 | ✅ 已实测 |
 
 ## 环境实测记录（2026-12-08）
 
