@@ -140,6 +140,20 @@
 - **意义**：多模型兼容不止协议层，还包括运行环境版本兼容——这个 bug 由第二家模型实测才暴露，
   正是赛事"多模型实测加分"的价值佐证。待用户在通义环境重跑取证。
 
+## 2026-12-09（21:57）— 通义 Qwen4-Max 取证 + 证据分级（RUN-CLAIMED）
+
+- 用户切到通义 Qwen4-Max 会话跑 `prove_model_run.py`：闭环真实 `[1,0]`、违规 R2/R3/R4，
+  但该会话环境**无** `CODEBUDDY_CURRENT_MODEL_ID`，脚本如实记 `model_id_matched=false`（未伪造）。
+- 另注：`git pull` 因本地/远程历史不相关被拒（本地 git commit 与 GitHub Contents API commit 是两条历史线），
+  但内容一致，属正常，未做历史重写（危险操作，且赛事看仓库内容）。
+- 引入**证据分级**（诚实边界）：
+  - `RUN-PROVED`：环境自动检出模型身份（DeepSeek，`model_id_matched=true`）；
+  - `RUN-CLAIMED`：闭环真实执行但环境无标识、身份靠会话声明存档 `demo/qwen_session_statement.json`（通义）。
+  - 新增声明文件原样保留用户会话陈述摘录，不篡改原始证据（qwen_run_evidence.json 的 false 保持）。
+- `audit.py` find_run_evidence 按 grade 分级、summary 拆 `run_proved`/`run_claimed`；
+  `report.py` 矩阵 D8 明细标注身份来源；手册/CROSS_MODEL 补充分级说明。
+- 30 测试全过（新增通义分级 + 摘要字段测试）；矩阵 DeepSeek=RUN-PROVED、通义=RUN-CLAIMED。
+
 ## 后续计划
 - [ ] 视官方公布的评分权重调整规则优先级与文档。
 - [ ] 通义 agent 用修复后代码重跑 `prove_model_run.py --expect-model qwen`，并入矩阵。
