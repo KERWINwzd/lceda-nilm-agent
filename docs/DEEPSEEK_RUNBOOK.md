@@ -107,4 +107,15 @@ python scripts/prove_model_run.py --expect-model qwen --out demo/qwen_run_eviden
 - 矩阵审计会据此把该厂商 D8 标为 **`RUN-CLAIMED`**（会话声明身份），与
   **`RUN-PROVED`**（环境自动检出身份）明确区分——两者都算真实跑过闭环，但证据强度不同，绝不混淆。
 
-通义 Qwen4-Max 的实测即属此类：闭环真实、身份靠会话声明，矩阵如实标 `RUN-CLAIMED`。
+首次通义 Qwen4-Max 取证即属此类：闭环真实、身份靠会话声明，当时矩阵如实标 `RUN-CLAIMED`（原始证据保留为历史，不覆盖）。
+
+## 已完成案例（2026-12-10 更新）
+
+| 模型 | 会话标识 | 证据文件 | D8 |
+| --- | --- | --- | --- |
+| DeepSeek `deepseek-v4.1-flash` | `6171f261…` | `demo/deepseek_run_evidence.json` | RUN-PROVED |
+| 通义 Qwen4-Max `custom-local:qwen4-max` | `eff6275b…` | `demo/qwen_run_evidence.json` | RUN-PROVED |
+
+通义第二次取证已获得环境标识，`model_id_matched=true`，因此从 `RUN-CLAIMED` 升级为 `RUN-PROVED`；
+矩阵由 `audit.py` 自动识别，重跑路径 C 的矩阵命令即可，无需手工改代码。
+`scripts/prove_model_run.py` 的 `project` 标签按 `--expect-model` 动态生成，避免通义证据里残留 `deepseek-run`。
