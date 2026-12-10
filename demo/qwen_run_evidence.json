@@ -2,13 +2,16 @@
   "kind": "model-run-evidence",
   "claimed_model": "qwen",
   "model_identity": {
-    "env": {},
-    "session_id": null,
-    "platform": "Windows",
-    "captured_at": "2026-12-09T21:54:54.988024+08:00"
+    "env": {
+      "CODEBUDDY_CURRENT_MODEL_ID": "custom-local:qwen4-max",
+      "WORKBUDDY_VLM_MODEL": "kinfra-office-agent"
+    },
+    "session_id": "eff6275b-dea4-43a6-9f3e-31bcd6314b3f",
+    "platform": "WorkBuddy",
+    "captured_at": "2026-12-10T18:06:18.352963+08:00"
   },
-  "model_id_matched": false,
-  "model_id_note": "会话环境未出现期望模型标识；请确认已在 WorkBuddy 界面切换会话模型后重跑。",
+  "model_id_matched": true,
+  "model_id_note": "会话环境检测到期望模型标识。",
   "task": "同一任务：check(bad_multiple.json) → 按 fix_hint 修正 → check(good.json)",
   "steps": {
     "violation": {
@@ -30,7 +33,7 @@
         }
       ],
       "report_json": {
-        "project": "deepseek-run",
+        "project": "qwen-run",
         "result": "VIOLATION",
         "total": 7,
         "passed": 4,
@@ -86,7 +89,7 @@
       "result": "PASS",
       "violations": [],
       "report_json": {
-        "project": "deepseek-run",
+        "project": "qwen-run",
         "result": "PASS",
         "total": 7,
         "passed": 7,
