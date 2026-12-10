@@ -101,13 +101,14 @@ class TestAuditMatrix(unittest.TestCase):
         self.assertEqual(a, b)
 
     def test_d8_no_key_not_fake(self):
-        # 无 Key 且无有效证据时 D8 必须是 NO-KEY；不得虚报为 PASS/RUN-PROVED
+        # 无 Key 且无有效证据时 D8 必须是 NO-KEY；不得虚报
         rows = audit_all()
+        allowed = ("PASS", "NO-KEY", "READY", "RUN-PROVED", "RUN-CLAIMED")
         for r in rows:
-            self.assertIn(r.dims["D8"], ("PASS", "NO-KEY", "READY", "RUN-PROVED"))
+            self.assertIn(r.dims["D8"], allowed)
             if not os.environ.get(r.provider.env_key):
-                # 只有持有严格校验通过的真实证据才允许 RUN-PROVED
-                if r.dims["D8"] == "RUN-PROVED":
+                if r.dims["D8"] in ("RUN-PROVED", "RUN-CLAIMED"):
+                    # 真实运行等级必须附带严格校验通过的证据与身份
                     self.assertIsNotNone(r.run_evidence)
                     self.assertTrue(r.run_evidence["model_id"])
                 else:
@@ -123,6 +124,28 @@ class TestAuditMatrix(unittest.TestCase):
         self.assertEqual(ds.dims["D8"], "RUN-PROVED")
         self.assertIn("deepseek", ds.run_evidence["model_id"].lower())
         self.assertEqual(ds.run_evidence["file"], "demo/deepseek_run_evidence.json")
+
+    def test_qwen_run_claimed_from_session_statement(self):
+        # 通义：环境无模型标识，但闭环真实 + 会话声明 → RUN-CLAIMED（不虚报 PROVED）
+        ev_path = os.path.join(ROOT, "demo", "qwen_run_evidence.json")
+        stmt_path = os.path.join(ROOT, "demo", "qwen_session_statement.json")
+        if not (os.path.exists(ev_path) and os.path.exists(stmt_path)):
+            self.skipTest("通义运行证据/声明文件未生成")
+        rows = {r.provider.key: r for r in audit_all()}
+        qw = rows["qwen"]
+        self.assertEqual(qw.dims["D8"], "RUN-CLAIMED")
+        self.assertFalse(qw.run_evidence["model_id_matched"])  # 如实保留 false
+        self.assertIn("qwen", qw.run_evidence["declared_model"].lower())
+        self.assertEqual(qw.run_evidence["statement_file"], "demo/qwen_session_statement.json")
+
+    def test_summary_has_graded_real_run_fields(self):
+        s = summary(audit_all())
+        self.assertIn("run_proved", s)
+        self.assertIn("run_claimed", s)
+        self.assertNotIn("real_run_proved", s)
+        self.assertIn("deepseek", s["run_proved"])
+        if os.path.exists(os.path.join(ROOT, "demo", "qwen_session_statement.json")):
+            self.assertIn("qwen", s["run_claimed"])
 
 
 class TestModelRunProof(unittest.TestCase):
