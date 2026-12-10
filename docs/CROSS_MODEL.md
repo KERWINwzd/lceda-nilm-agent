@@ -50,24 +50,24 @@
 
 > 注意：回放中的"模型决定调用哪个工具"是**录制轨迹**，不是 LLM 在线推理（当前环境无 API Key，绝不伪造在线返回）。
 
-### 第 2 层：真实模型会话运行（D8，已完成 3 家）
+### 第 2 层：真实模型会话运行（D8，已完成 4 家）
 不依赖 API Key：在 WorkBuddy 切换会话模型后跑同一任务，`scripts/prove_model_run.py`
 记录会话环境里的模型身份与真实工具闭环输出，生成 `demo/<厂商key>_run_evidence.json`。
 矩阵按身份证据强度分四级：
 
 | 等级 | 含义 | 当前 |
 | --- | --- | --- |
-| `RUN-PROVED` | 环境自动检出模型身份（`model_id_matched=true`）+ 闭环 `[1,0]` | DeepSeek `deepseek-v4.1-flash`、通义 Qwen4-Max `custom-local:qwen4-max`、智谱 GLM `glm-5.3-flash` |
+| `RUN-PROVED` | 环境自动检出模型身份（`model_id_matched=true`）+ 闭环 `[1,0]` | DeepSeek `deepseek-v4.1-flash`、通义 Qwen4-Max `custom-local:qwen4-max`、智谱 GLM `glm-5.3-flash`、Moonshot Kimi `kimi-k2.8-preview` |
 | `RUN-CLAIMED` | 闭环真实但环境无标识，身份靠 `*_session_statement.json` 声明 | 首次 Qwen 取证（历史证据，保留不覆盖） |
 | `READY` | 配置了厂商 API Key，尚未实测在线调用 | 无 |
-| `NO-KEY` | 未实测，**不伪造** | 其余 7 家 |
+| `NO-KEY` | 未实测，**不伪造** | 其余 6 家 |
 
 - DeepSeek：会话 `6171f261…`，退出码 `[1,0]`，证据 `demo/deepseek_run_evidence.json`；
 - 通义 Qwen4-Max：会话 `eff6275b…`，退出码 `[1,0]`，证据 `demo/qwen_run_evidence.json`；
   该会话还自主完成"读契约 → 手动跑违规/合规检查 → 按 fix_hint 分析"的工具闭环，证据更强；
-- 智谱 GLM：会话 `354b2e45…`，退出码 `[1,0]`，证据 `demo/glm_run_evidence.json`，
-  违规项与前两家完全一致，佐证同一任务跨模型一致性；
-- 三份证据的 `project` 标签分别跟随厂商（`deepseek-run` / `qwen-run` / `glm-run`），无跨厂商残留。
+- 智谱 GLM：会话 `354b2e45…`，退出码 `[1,0]`，证据 `demo/glm_run_evidence.json`；
+- Moonshot Kimi：退出码 `[1,0]`，证据 `demo/kimi_run_evidence.json`；
+- 四家违规项完全一致（R2/R3/R4），`project` 标签均跟随厂商，无跨厂商残留，直接佐证同一任务跨模型一致性。
 
 ### 第 3 层：在线调用实测（可选，填 Key 后补）
 - `model_adapter/live.py` 用标准库实现三类协议的真实 HTTP 调用；
@@ -106,5 +106,5 @@ python -m unittest discover -s tests -v
 报名表填的 10 家厂商，在提交作品时附上：
 1. 本矩阵（`docs/COMPAT_MATRIX.md`）说明 10 家协议兼容均实测通过；
 2. 验证记录 JSON（`demo/cross_model_evidence.json`）含每家退出码序列与违规 ID；
-3. 附上 `demo/deepseek_run_evidence.json`、`demo/qwen_run_evidence.json` 与 `demo/glm_run_evidence.json`（三家会话环境自动检出身份、同一任务闭环 `[1,0]`、违规项一致），以及通义自主调用工具的对话记录；
+3. 附上 `demo/deepseek_run_evidence.json`、`demo/qwen_run_evidence.json`、`demo/glm_run_evidence.json` 与 `demo/kimi_run_evidence.json`（四家会话环境自动检出身份、同一任务闭环 `[1,0]`、违规项一致），以及通义自主调用工具的对话记录；
 4. 若能提供任一厂商的 API Key，再补 `model_adapter live` 的在线截图，证据更完整。
