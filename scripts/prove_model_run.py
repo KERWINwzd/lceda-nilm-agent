@@ -52,14 +52,14 @@ def detect_model() -> dict:
     }
 
 
-def run_check(netlist: str) -> dict:
+def run_check(netlist: str, project: str = "model-run") -> dict:
     from lceda_nilm.datasource import load_netlist
     from lceda_nilm.rules import load_contract, run_checks
     from lceda_nilm.report import to_json
 
     nl = load_netlist(netlist, kind="auto")
     c = load_contract(CONTRACT)
-    result = run_checks(nl, c, project="deepseek-run")
+    result = run_checks(nl, c, project=project)
     return {
         "netlist": os.path.relpath(netlist, ROOT).replace("\\", "/"),
         "exit_code": result.exit_code(),
@@ -79,8 +79,10 @@ def main() -> int:
     ns = ap.parse_args()
 
     identity = detect_model()
-    step_bad = run_check(BAD)
-    step_good = run_check(GOOD)
+    # project 名随厂商动态生成，避免 qwen 证据里出现 "deepseek-run" 误导评委
+    project_label = f"{ns.expect_model}-run"
+    step_bad = run_check(BAD, project=project_label)
+    step_good = run_check(GOOD, project=project_label)
 
     seq = [step_bad["exit_code"], step_good["exit_code"]]
     model_text = json.dumps(identity["env"], ensure_ascii=False).lower()
