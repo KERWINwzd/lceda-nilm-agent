@@ -52,14 +52,14 @@ DeepSeek 的这段真实对话（含它调用工具的命令与结论）截图�
 
 ## 路径 C：把结果并入矩阵
 
-拿到 DeepSeek 证据后，可把矩阵里 DeepSeek 行的 D8 从 `NO-KEY` 更新为 `RUN-PROVED`（会话接力实测），
-并注明证据文件 `demo/deepseek_run_evidence.json`：
+拿到证据后重跑矩阵即可，`audit.py` 会自动识别 `demo/<厂商key>_run_evidence.json`：
+环境检出身份 → `RUN-PROVED`；环境无标识但有 `demo/<厂商key>_session_statement.json` → `RUN-CLAIMED`。
 
 ```bash
 python -m model_adapter matrix --out docs/COMPAT_MATRIX.md --evidence demo/cross_model_evidence.json
 ```
 
-重跑矩阵即可，`audit.py` 会自动识别 `demo/<厂商key>_run_evidence.json` 并把该厂商 D8 置为 `RUN-PROVED`，无需手工编辑。
+无需手工编辑任何代码，也绝不虚报身份等级。
 
 ## 为什么这样算数
 
