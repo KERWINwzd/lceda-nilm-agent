@@ -172,6 +172,17 @@
   摘要断言改为 qwen 属于 run_proved。全量 **30/30 通过**，`py -3.10 -m compileall` 通过。
 - README / ACCEPTANCE（A20 升级、新增 A21）/ CROSS_MODEL / RUNBOOK / 本日志同步更新。
 
+## 2026-12-10（18:21）— 第三家：GLM 会话接力取证，RUN-PROVED 三连
+
+- 用户把会话切到智谱 GLM（`glm-5.3-flash`）后按手册路径 A 运行
+  `python scripts/prove_model_run.py --expect-model glm --out demo/glm_run_evidence.json`：
+  环境自动检出 `CODEBUDDY_CURRENT_MODEL_ID=glm-5.3-flash`、`model_id_matched=true`、
+  会话 `354b2e45…`、退出码 `[1,0]`、违规 R2/R3/R4。
+- 上一轮修复的动态 `project` 标签首次实战生效：证据内 `project=glm-run`，无跨厂商残留。
+- 违规项与 DeepSeek/Qwen 两家完全一致，直接佐证"同一任务跨模型一致性"。
+- 矩阵重生成：`run_proved=[deepseek,qwen,glm]`、`run_claimed=[]`；30/30 测试通过；
+  README / ACCEPTANCE / CROSS_MODEL / RUNBOOK / 本日志同步。
+
 ## 后续计划
 - [ ] 视官方公布的评分权重调整规则优先级与文档。
 - [x] 通义 agent 用修复后代码重跑 `prove_model_run.py --expect-model qwen`，并入矩阵（已完成，身份升级 RUN-PROVED）。
