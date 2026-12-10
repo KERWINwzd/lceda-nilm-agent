@@ -74,11 +74,12 @@ lceda-pro CLI ──invoke──▶ eda.sch_Netlist.getNetlist('JLCEDA')  ─┐
 
 - **同一任务**：所有厂商共用一份 System Prompt、工具定义与退出码语义；
 - **实测证据**：10 家 × 8 维矩阵见 `docs/COMPAT_MATRIX.md`，结构化记录见 `demo/cross_model_evidence.json`；
-- **真实性**：协议/工具/闭环为离线回放实测；DeepSeek（`deepseek-v4.1-flash`）、通义 Qwen4-Max（`custom-local:qwen4-max`）与智谱 GLM（`glm-5.3-flash`）三家均由**会话环境自动检出模型身份**，闭环真实 `[1,0]`，矩阵标 `RUN-PROVED`；首次 Qwen 的会话声明证据作为历史记录保留（`RUN-CLAIMED` 机制仍在，见手册），其余厂商无 Key 时标 `NO-KEY`、不伪造；
+- **真实性**：协议/工具/闭环为离线回放实测；DeepSeek（`deepseek-v4.1-flash`）、通义 Qwen4-Max（`custom-local:qwen4-max`）、智谱 GLM（`glm-5.3-flash`）与 Moonshot Kimi（`kimi-k2.8-preview`）四家均由**会话环境自动检出模型身份**，闭环真实 `[1,0]`，矩阵标 `RUN-PROVED`；首次 Qwen 的会话声明证据作为历史记录保留（`RUN-CLAIMED` 机制仍在，见手册），其余厂商无 Key 时标 `NO-KEY`、不伪造；
 - **一键复现**：`python scripts/run_cross_model.py`；详细说明见 `docs/CROSS_MODEL.md`。
 - **DeepSeek 会话接力（已完成）**：在 DeepSeek 会话运行 `python scripts/prove_model_run.py --expect-model deepseek`，产出 `demo/deepseek_run_evidence.json`（模型 `deepseek-v4.1-flash`，退出码 `[1,0]`）；手册见 `docs/DEEPSEEK_RUNBOOK.md`。
 - **通义会话接力（已完成）**：在 Qwen4-Max 会话运行 `python scripts/prove_model_run.py --expect-model qwen --out demo/qwen_run_evidence.json`，产出 `demo/qwen_run_evidence.json`（`model_id_matched=true`，退出码 `[1,0]`）；该会话还自主完成"读契约 → 手动跑违规/合规检查 → 按 fix_hint 分析"的工具闭环，比单纯脚本证据更强。
 - **GLM 会话接力（已完成）**：在 GLM 会话运行 `python scripts/prove_model_run.py --expect-model glm --out demo/glm_run_evidence.json`，产出 `demo/glm_run_evidence.json`（模型 `glm-5.3-flash`，`model_id_matched=true`，退出码 `[1,0]`）；违规项与前两家完全一致，佐证同一任务跨模型一致性。
+- **Kimi 会话接力（已完成）**：在 Kimi 会话运行 `python scripts/prove_model_run.py --expect-model kimi --out demo/kimi_run_evidence.json`，产出 `demo/kimi_run_evidence.json`（模型 `kimi-k2.8-preview`，`model_id_matched=true`，退出码 `[1,0]`）；第四家同任务闭环一致。
 
 ## 内置规则
 
