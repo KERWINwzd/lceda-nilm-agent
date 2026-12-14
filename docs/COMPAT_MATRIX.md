@@ -76,4 +76,4 @@ D8 是分级证据：`RUN-PROVED` = 会话环境自动检出模型身份（model
 2. **在线 API（需自备 Key）**：`export DEEPSEEK_API_KEY=sk-xxx` 后
    `python -m model_adapter live deepseek`。
 
-> 生成日期：2026-12-10
+> 生成日期：2026-12-14
