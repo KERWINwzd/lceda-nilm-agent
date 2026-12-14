@@ -5,7 +5,7 @@
 
 ![Python](https://img.shields.io/badge/Python-3.9%2B-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
-![Tests](https://img.shields.io/badge/tests-51%20passed-brightgreen)
+![Tests](https://img.shields.io/badge/tests-74%20passed-brightgreen)
 ![Verified models](https://img.shields.io/badge/verified%20models-5%20RUN--PROVED-orange)
 ![Protocol families](https://img.shields.io/badge/protocol%20families-3-purple)
 
@@ -49,7 +49,7 @@ python scripts/quick_demo.py
 | 多模型兼容性加分 | 3 类协议族覆盖报名 10 家厂商；**已实测 5 家**（DeepSeek/Qwen/GLM/Kimi/混元，均 RUN-PROVED），其余仅作协议兼容覆盖、不宣称实测。`docs/COMPAT_MATRIX.md` + `demo/*_run_evidence.json`，详见 `docs/CROSS_MODEL.md` |
 | 原创开发 | 赛事期间新建仓库，见 Git 连续提交记录 |
 | 中文 README + 目标验收表 | 本文件 + `docs/ACCEPTANCE.md` |
-| ≥3 个可运行测试案例 | `tests/` 下 51 个 unittest + 多类工程 fixture，全部可跑（含 fail-closed / 注入防护回归） |
+| ≥3 个可运行测试案例 | `tests/` 下 74 个 unittest + 多类工程 fixture，全部可跑（含 fail-closed / 注入防护回归） |
 | 演示视频 | `demo/demo.mp4`（110 秒，6 场景完整演示）+ `docs/DEMO_SCRIPT.md` |
 | 连续开发记录 | `docs/DEVLOG.md` + Git commit |
 
@@ -90,7 +90,9 @@ lceda-pro CLI ──invoke──▶ eda.sch_Netlist.getNetlist('JLCEDA')  ─┐
                                                                 │
                                         ┌───────────────────────┘
                                         ▼
-                           rules.py 领域规则引擎（7 条，确定性）
+                    rules.py 领域规则引擎（R1–R7 拓扑，确定性）
+                                        ▼
+                    electrical.py 电气实测（fc/功耗/burden/容值）
                                         ▼
                     CheckResult ──▶ JSON / Markdown / HTML 报告 + 退出码
                                         ▼
@@ -136,6 +138,26 @@ lceda-pro CLI ──invoke──▶ eda.sch_Netlist.getNetlist('JLCEDA')  ─┐
 | R6 DNP 暗桥 | 调试 0Ω 未删，意外短接总线 | 删除或标 DNP 并从网络移除 |
 | R7 电容短接 | 电容两端接到同一网络，等于没接 | 两端必须分接不同网络（如 3V3 与 GND） |
 
+**电气参数层（E1–E4，可选）**：上面 7 条只回答"有没有这个元件"，不回答"参数对不对"。AI 把去耦写成 `1pF`、采样电阻写成 `1R`，R2/R5 依然 PASS，但板上电就失效。`electrical.py` 解析真实 IEC 元件值（`470R`/`4k7`/`10nF`/`0.1R`），算出工程师真正关心的量：
+
+| 规则 | 实测计算 | 抓什么错 |
+| --- | --- | --- |
+| E1 抗混叠 fc | `fc=1/(2πRC)` | fc 低于信号带宽 / 高于 Nyquist，滤波无效或混叠 |
+| E2 采样电阻 | `P=I²R`、`V=IR` | 电阻烧毁 / ADC 削顶 |
+| E3 去耦容值 | 逐电源网解析容值 | `1pF` 占位电容被当作去耦 |
+| E4 CT burden | `V=(I/N)·R_burden` | 一次侧大电流时 ADC 超量程 |
+
+```bash
+# 零配置：只实测不判定，任何板都能看
+python -m lceda_nilm electrical tests/fixtures/good.json
+# 带电气规格契约：启用 E1–E4 违规判定（退出码 1 + fix_hint，Agent 可继续闭环）
+python -m lceda_nilm electrical tests/fixtures/good.json --contract examples/electrical-contract.json
+# 从已验证好板抽取契约基线（补齐手写网络名/位号的痛点）
+python -m lceda_nilm init --from-netlist tests/fixtures/good.json --out my-contract.json
+```
+
+契约加 `"electrical"` 段才启用判定；不加则只输出实测值，**既有工程与跨模型 `[1,0]` 证据零影响**。规格样例见 `examples/electrical-contract.json`，需按实际设计填写（电流/带宽/满量程）。
+
 ## 退出码（Agent/CI 可直接消费）
 
 | 码 | 含义 | Agent 动作 |
@@ -156,7 +178,7 @@ python -m unittest discover -s tests -v
 - `tests/fixtures/bad_multiple.json` — 抗混叠缺失 + 幻觉引脚 + 开尔文违规，期望 3 条违规
 - 电容短接（R7）：`test_r7_custom_short` 构造两端同网的电容必须拦截；真实工程 C2 曾因两端都接 3V3 被 R7 抓出，修复为 1→3V3 / 2→GND 后由 `test_r7_clean_on_real_netlist` 锁定不误报
 - 真实工程全绿：`TestRealProjectGreen` 对 `tests/fixtures/real_netlist.json` 跑 R1–R7 全部通过、退出码 0
-- 确定性测试：20 次连跑报告 SHA-256 完全一致（当前共 51 个测试）
+- 确定性测试：20 次连跑报告 SHA-256 完全一致（当前共 74 个测试）
 - Fail-closed 回归（`tests/test_failclosed.py`）：空网表 → 退出 3、契约对象不存在 → 退出 2、报告注入字符被转义；契约电源/地网络缺失只提示不误判（保留真实工程变体与 `[1,0]` 闭环）
 
 ## 演示视频
@@ -193,7 +215,9 @@ lceda-nilm-agent/
 │   └── verify_*.py           # 四家厂商验证薄入口（OpenAI/Claude/豆包/Gemini）
 ├── lceda_nilm/
 │   ├── model.py              # Netlist IR 数据模型
-│   ├── rules.py              # 领域规则引擎（核心）
+│   ├── rules.py              # 领域规则引擎 R1–R7（核心）
+│   ├── electrical.py         # ★ 电气实测 + E1–E4（元件值→fc/功耗/burden）
+│   ├── contract_extract.py   # 从已验证网表抽取契约基线
 │   ├── datasource.py         # JLCEDA/nets/.eprj3 三种数据源适配
 │   ├── cli.py                # lceda-pro CLI 真实接入层
 │   ├── report.py             # JSON/MD/HTML 报告
@@ -206,7 +230,7 @@ lceda-nilm-agent/
 │   ├── audit.py              # 兼容性审计 → 矩阵
 │   ├── live.py               # 填 Key 后真实在线调用（零依赖）
 │   └── report.py             # 矩阵 Markdown + 证据 JSON
-├── tests/                    # 51 个单元测试 + 多类 fixture
+├── tests/                    # 74 个单元测试 + 多类 fixture
 ├── references/               # CLI 配方 + NILM 设计规范
 └── docs/                     # 验收表 + 演示脚本 + 开发日志 + 跨模型/取证/在线验证方案
 ```
