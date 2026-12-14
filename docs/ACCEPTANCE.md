@@ -13,7 +13,7 @@
 | A6 | 多重违规被精确定位 | `check tests/fixtures/bad_multiple.json` | 退出码 1，含 R2/R3/R4 违规+修复建议 | ✅ 已验证 |
 | A7 | 确定性可复现 | `python -m unittest ... TestDeterminism` | 20 次报告 SHA-256 一致 | ✅ 已验证 |
 | A8 | 三类报告输出 | `--format json/md/html` | 三种格式均正常生成 | ✅ 已验证 |
-| A9 | 单元测试全覆盖 | `python -m unittest discover -s tests -v` | 40 tests OK（含跨模型/取证/语法兼容/身份解耦/在线验证器/一键演示测试） | ✅ 已验证 |
+| A9 | 单元测试全覆盖 | `python -m unittest discover -s tests -v` | 51 tests OK（含跨模型/取证/语法兼容/身份解耦/在线验证器/一键演示/fail-closed/注入防护测试） | ✅ 已验证 |
 | A10 | Agent 闭环接入 | SKILL.md 定义退出码自修复流程 + lceda-pro --mcp stdio | 任意模型 Agent 可消费退出码 | ✅ 已就绪 |
 | A11 | 连续开发记录 | `docs/DEVLOG.md` + Git log | 从启动阶段逐条记录 | ✅ 进行中 |
 | A12 | 演示视频 | `demo/demo.mp4` + `docs/DEMO_SCRIPT.md` | 110 秒 / 1280×720 / 6 场景完整覆盖，画面干净无弹窗 | ✅ 已录制 |
@@ -27,6 +27,10 @@
 | A20 | 通义会话取证升级 RUN-PROVED | `demo/qwen_run_evidence.json` + 矩阵 D8=RUN-PROVED | 第二次会话检出 `custom-local:qwen4-max`、`model_id_matched=true`、退出码 [1,0]、`project=qwen-run`；首次无标识的 RUN-CLAIMED 证据与声明文件保留为历史，不覆盖原始事实 | ✅ 已实测 |
 | A21 | 五家模型同一任务真实运行 | `demo/deepseek_run_evidence.json` + `demo/qwen_run_evidence.json` + `demo/glm_run_evidence.json` + `demo/kimi_run_evidence.json` + `demo/hunyuan_run_evidence.json` + `docs/COMPAT_MATRIX.md` | DeepSeek/Qwen/GLM/Kimi/混元均由会话环境自动检出身份、闭环 `[1,0]`、违规项一致；矩阵摘要 `run_proved=[deepseek,qwen,kimi,glm,hunyuan]`、`run_claimed=[]`；通义另有"自主读契约→手动跑违规/合规检查→按 fix_hint 分析"的对话记录 | ✅ 已实测 |
 | A22 | 厂商 key 与会话模型代号解耦 | `scripts/prove_model_run.py --identity-key` + `tests/test_model_adapter.py` 两条新测试 | 混元厂商 key=hunyuan、会话标识=hy4flash，证据如实记录环境原值并正确匹配 `model_id_matched=true`；矩阵识别为 RUN-PROVED，无伪造身份 | ✅ 已实测 |
+| A23 | Fail-closed：空网表不得判 PASS | `python -m unittest tests.test_failclosed` | 空网表 → 退出码 3 `INPUT_ERROR`，不误判 0 | ✅ 已验证 |
+| A24 | Fail-closed：契约对象不存在不得判 PASS | `python -m unittest tests.test_failclosed` | 契约 CT/ADC 网络或采样电阻缺失 → 退出码 2 `CONTRACT_ERROR`，CLI 也透传 2 | ✅ 已验证 |
+| A25 | 报告注入防护 | `python -m unittest tests.test_failclosed.TestReportEscaping` | HTML/Markdown 中的 `<script>` / `<img onerror>` / `\|` 均被转义，不破坏报告、不注入脚本 | ✅ 已验证 |
+| A26 | 契约电源/地网络缺失可见 | `python -m unittest tests.test_failclosed` | 缺失只产生 `W_CONTRACT_NET_ABSENT` 非致命提示（报告中可见），退出码与 `[1,0]` 闭环不变 | ✅ 已验证 |
 
 ## 环境实测记录（2026-12-08）
 
