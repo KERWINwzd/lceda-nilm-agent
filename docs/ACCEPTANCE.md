@@ -6,14 +6,14 @@
 | --- | --- | --- | --- | --- |
 | A1 | 真实接入嘉立创 EDA CLI | `python -m lceda_nilm doctor` | `connected:true`，返回 bridgeVersion | ✅ 已验证 |
 | A2 | 调用原生网表 API | `python scripts/export_real_netlist.py`（内部 invoke `eda.sch_Netlist.getNetlist('JLCEDA')`） | 产出真实 JLCEDA 网表（9 器件 / 6 网络 / 18 引脚）；须先 openDocument 激活 P1 否则返回空 | ✅ 已实测 |
-| A3 | 解析真实 CLI 网表 | `python -m lceda_nilm check demo/real_netlist.json` | 解析器读出 6 网络 / 9 器件 / 18 引脚，规则跑出真实违规 | ✅ 已实测（修复了 dict+pinInfoMap 兼容性 bug） |
+| A3 | 解析真实 CLI 网表 | `python -m lceda_nilm check demo/real_netlist.json --contract examples/nilm-contract.json` | 解析器读出 6 网络 / 9 器件 / 18 引脚，R1–R7 全绿、退出码 0 | ✅ 已实测（修复了 dict+pinInfoMap 兼容性 bug） |
 | A3b | 解析 .eprj3 离线工程 | `python -m lceda_nilm check <eprj3目录>` | 读出行数据并归一化 | ✅ 解析器就绪 |
-| A4 | 合规工程通过 | `check tests/fixtures/good.json --contract tests/fixtures/contract.json` | 退出码 0，6/6 规则通过 | ✅ 已验证 |
+| A4 | 合规工程通过 | `check tests/fixtures/good.json --contract tests/fixtures/contract.json` | 退出码 0，7/7 规则通过 | ✅ 已验证 |
 | A5 | 互感器隔离违规被拦截 | `check tests/fixtures/bad_isolation.json` | 退出码 1，含 R1 违规 | ✅ 已验证 |
 | A6 | 多重违规被精确定位 | `check tests/fixtures/bad_multiple.json` | 退出码 1，含 R2/R3/R4 违规+修复建议 | ✅ 已验证 |
 | A7 | 确定性可复现 | `python -m unittest ... TestDeterminism` | 20 次报告 SHA-256 一致 | ✅ 已验证 |
 | A8 | 三类报告输出 | `--format json/md/html` | 三种格式均正常生成 | ✅ 已验证 |
-| A9 | 单元测试全覆盖 | `python -m unittest discover -s tests -v` | 32 tests OK（含跨模型/取证/语法兼容/身份解耦测试） | ✅ 已验证 |
+| A9 | 单元测试全覆盖 | `python -m unittest discover -s tests -v` | 40 tests OK（含跨模型/取证/语法兼容/身份解耦/在线验证器/一键演示测试） | ✅ 已验证 |
 | A10 | Agent 闭环接入 | SKILL.md 定义退出码自修复流程 + lceda-pro --mcp stdio | 任意模型 Agent 可消费退出码 | ✅ 已就绪 |
 | A11 | 连续开发记录 | `docs/DEVLOG.md` + Git log | 从启动阶段逐条记录 | ✅ 进行中 |
 | A12 | 演示视频 | `demo/demo.mp4` + `docs/DEMO_SCRIPT.md` | 110 秒 / 1280×720 / 6 场景完整覆盖，画面干净无弹窗 | ✅ 已录制 |
