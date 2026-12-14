@@ -36,6 +36,7 @@
 | --- | --- | --- |
 | 真实 CLI 接入 | `demo/real_netlist.json` + `scripts/export_real_netlist.py` | `lceda-pro` 真实读网表，先 openDocument 激活文档 |
 | 真实 Bug 捕获 | `tests/test_rules.py::TestCapacitorShort` | 真实 C2 短路被 R7 抓出并修复，双重测试锁定 |
+| Fail-closed 安全审查 | `tests/test_failclosed.py` + `lceda_nilm/rules.py::_preflight` | 空网表→3、契约矛盾→2、注入转义、静默跳过可见；堵住"假 PASS" |
 | 5 家模型实测 | `demo/*_run_evidence.json` + `docs/COMPAT_MATRIX.md` | 5 家环境检出身份、`[1,0]` 闭环、违规项一致 |
 | 在线验证脚本 | `docs/VENDOR_VERIFY.md` + `scripts/verify_*.py` | 有 Key 时真实 HTTP 调用 → 解析 → 执行 → 回灌 |
 | 连续开发 | `docs/DEVLOG.md` + GitHub 提交历史 | 从立项到 5 家实测逐条记录 |
