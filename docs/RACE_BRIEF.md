@@ -63,10 +63,12 @@
 
 ## 七、提交前检查清单
 
-- [ ] README 顶部徽章、30 秒体验、原理图截图齐全
-- [ ] `docs/ACCEPTANCE.md` 每条状态为 ✅
-- [ ] `docs/COMPAT_MATRIX.md` 是最新生成、5 家 RUN-PROVED
-- [ ] 5 份 `demo/*_run_evidence.json` 齐全
-- [ ] `demo/demo.mp4`（110 秒）+ `docs/DEMO_SCRIPT.md`
-- [ ] GitHub 仓库 PUBLIC、CI 绿色
-- [ ] 本地与远端 59+ 文件哈希一致
+- [x] README 顶部徽章、30 秒体验、原理图截图齐全
+- [x] `docs/ACCEPTANCE.md` 每条状态为 ✅
+- [x] `docs/COMPAT_MATRIX.md` 是最新生成、5 家 RUN-PROVED
+- [x] 5 份 `demo/*_run_evidence.json` 齐全
+- [x] `demo/demo.mp4`（110 秒）+ `docs/DEMO_SCRIPT.md`
+- [x] GitHub 仓库 PUBLIC；本地与远端 70 文件哈希一致
+- [ ] CI 徽章绿色：配置已就绪（`.github/workflows/ci.yml` + 副本 `docs/CI_WORKFLOW.yml`），
+      但当前 token 缺 `workflow` scope 无法由 API 写入，需在 GitHub 网页手动启用或换有权限的 token
+      （本地已按该配置全步骤模拟通过）
