@@ -1,0 +1,50 @@
+name: CI · 门禁回归 + 跨模型矩阵
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  test:
+    name: Python ${{ matrix.python-version }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ['3.9', '3.10', '3.13']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: 单元测试（全量）
+        run: python -m unittest discover -s tests -v
+
+      - name: 10 家离线闭环回放
+        run: python -m model_adapter replay
+
+      - name: 生成兼容性矩阵 + 证据
+        run: python -m model_adapter matrix --out docs/COMPAT_MATRIX.md --evidence demo/cross_model_evidence.json
+
+      - name: 30 秒零门槛演示
+        run: python scripts/quick_demo.py --no-color
+
+      - name: 四家在线验证脚本（无 Key，必须 SKIP 不联网）
+        run: |
+          python scripts/verify_openai.py --offline-only --out /tmp/openai_verify.json
+          python scripts/verify_anthropic.py --offline-only --out /tmp/anthropic_verify.json
+          python scripts/verify_doubao.py --offline-only --out /tmp/doubao_verify.json
+          python scripts/verify_gemini.py --offline-only --out /tmp/gemini_verify.json
+
+      - name: 上传证据
+        if: matrix.python-version == '3.13'
+        uses: actions/upload-artifact@v4
+        with:
+          name: compat-evidence
+          path: |
+            docs/COMPAT_MATRIX.md
+            demo/cross_model_evidence.json
