@@ -22,6 +22,10 @@
 
 这些不是编的：R7 在真实网表里抓出 C2 两端都接 3V3，按 fix_hint 修复后 R1–R7 全绿。
 
+还有一类更隐蔽：**拓扑对、参数错**。AI 把去耦电容写成 `1pF`、采样电阻写成 `1R`，
+上面 7 条规则看着"有元件"全部放行，实际板上电就失效。电气参数层用真实元件值算
+`fc=1/(2πRC)`、`P=I²R`、`V=(I/N)·R_burden`，把这类错误也变成可自修复的违规。
+
 ## 三、创新点（凭什么拿技术分）
 
 1. **模型无关确定性门禁**：工具内核不调用大模型、不查预设答案——同样输入永远同样输出。模型负责改图，工具负责兜底，职责分离。
@@ -29,6 +33,8 @@
 3. **3 类协议族适配层覆盖 10 家厂商**：同一份 System Prompt、工具定义、退出码语义，渲染成 OpenAI function calling / Anthropic tool_use / Gemini functionDeclarations 三线格式。
 4. **证据分级诚实机制**：`RUN-PROVED`（会话环境自动检出身份）/ `RUN-CLAIMED`（仅会话声明）/ `NO-KEY`（未实测）——不伪造任何模型身份。
 5. **真实跨模型兼容 bug 捕获**：Qwen 会话暴露 Python ≤3.11 f-string 语法不兼容（已修 + 防回归）；混元会话暴露厂商 key≠会话代号（新增 `--identity-key` 解耦）；豆包会话暴露 SKILL.md 规则表缺 R7（已补全）。三个 bug 都是换模型实测才暴露的。
+6. **电气参数层：从"有没有"到"参数对不对"**：R1–R7 只查拓扑，AI 把去耦写成 `1pF` 仍全绿。新增 `electrical.py` 解析 IEC 元件值（`470R`/`4k7`/`10nF`），实测 `fc=1/(2πRC)`、采样电阻功耗 `I²R`、CT burden `(I/N)·R`，E1–E4 在契约给出规格时升级为可自修复违规。零配置只实测、不干扰既有闭环。
+7. **契约自动抽取闭环**：`init --from-netlist` 从已验证好板一条命令抽出网络名/位号/引脚白名单，消除"手写契约"这个 fail-closed 漏洞的人为源头。
 
 ## 四、硬证据索引（评委可直接核验）
 
@@ -37,6 +43,8 @@
 | 真实 CLI 接入 | `demo/real_netlist.json` + `scripts/export_real_netlist.py` | `lceda-pro` 真实读网表，先 openDocument 激活文档 |
 | 真实 Bug 捕获 | `tests/test_rules.py::TestCapacitorShort` | 真实 C2 短路被 R7 抓出并修复，双重测试锁定 |
 | Fail-closed 安全审查 | `tests/test_failclosed.py` + `lceda_nilm/rules.py::_preflight` | 空网表→3、契约矛盾→2、注入转义、静默跳过可见；堵住"假 PASS" |
+| 电气实测 | `python -m lceda_nilm electrical tests/fixtures/good.json` | 真实值算出 fc=33.86kHz / 0.1Ω / 1000:1 / 100nF，零配置可用 |
+| 电气违规抓捕 | `tests/test_electrical.py` + `examples/electrical-contract.json` | 拓扑全绿但 1pF 去耦被 E3 抓出并返回 1 + fix_hint |
 | 5 家模型实测 | `demo/*_run_evidence.json` + `docs/COMPAT_MATRIX.md` | 5 家环境检出身份、`[1,0]` 闭环、违规项一致 |
 | 在线验证脚本 | `docs/VENDOR_VERIFY.md` + `scripts/verify_*.py` | 有 Key 时真实 HTTP 调用 → 解析 → 执行 → 回灌 |
 | 连续开发 | `docs/DEVLOG.md` + GitHub 提交历史 | 从立项到 5 家实测逐条记录 |
