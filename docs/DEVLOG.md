@@ -234,6 +234,31 @@
 - 结论：豆包目前只有**闭环证据**（真实、可复现），没有**身份证据**。宁可少一家 PROVED，
   也不虚报。待该模型在能检出身份的会话重跑，或按 RUN-CLAIMED 补会话声明。
 
+## 2026-12-14 — 冲奖整体优化：零门槛体验 + 在线验证收尾 + CI + 评委速览
+
+**阶段 11：收尾厂商在线验证器**
+- 补 `docs/VENDOR_VERIFY.md`：两种取证方式对比（会话接力 vs 在线 API）、四家入口、
+  在线三步闭环、LIVE-VERIFIED 与 RUN-PROVED 的证据边界（不混入 D8）、无 Key 明确 SKIP。
+- 新增 `tests/test_vendor_verify.py`（6 测试）：四家入口离线闭环、无 Key 不发网络请求、
+  OpenAI/Anthropic/Gemini 三类协议回灌 body 构造。
+
+**阶段 12：30 秒零门槛体验（解决评委复现门槛）**
+- 新增 `scripts/quick_demo.py`：clone 后一条命令，无需 EDA / Key / API，5 秒看到
+  "违规工程退出 1（R2/R3/R4 + fix_hint）→ 合规工程退出 0"闭环；支持 `--html` 导出报告。
+- 新增 `tests/test_quick_demo.py`（2 测试）：闭环成立 + HTML 报告导出。
+- README 重写门面：徽章（tests/实测模型/协议族）、30 秒体验置顶、真实原理图截图、
+  跨模型 5 条冗长叙事合并为表格、`docs/RACE_BRIEF.md` 入口。
+
+**阶段 13：工程质量与赛事材料**
+- 新增 `.github/workflows/ci.yml`：Python 3.9/3.10/3.13 三版本自动跑全量测试 + 10 家回放 +
+  矩阵生成 + quick_demo + 四家验证脚本（无 Key 必须 SKIP），上传证据 artifact。
+- 新增 `docs/RACE_BRIEF.md`：一句话定位 / 7 类真实痛点 / 5 个创新点 / 硬证据索引 /
+  4 条边界 / 60 秒路演稿 / 提交前检查清单。
+- 修复文档硬伤：ACCEPTANCE A3（真实网表已全绿，非"跑出违规"）、A4（7/7 非 6/6）、
+  DEMO_SCRIPT（7/7 规则、测试数不再写死）。测试数随代码更新至 40。
+- 本地模拟 CI 全部步骤通过：40 tests OK / 10 家回放全过 / 矩阵 5 家 RUN-PROVED /
+  quick_demo 闭环成立 / 四家验证脚本 SKIP 正常。
+
 ## 后续计划
 - [ ] 视官方公布的评分权重调整规则优先级与文档。
 - [x] 通义 agent 用修复后代码重跑 `prove_model_run.py --expect-model qwen`，并入矩阵（已完成，身份升级 RUN-PROVED）。
