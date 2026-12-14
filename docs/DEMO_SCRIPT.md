@@ -20,8 +20,8 @@
   python -m lceda_nilm check tests/fixtures/good.json --contract tests/fixtures/contract.json --format md
   echo $?    # 0
   ```
-- 画面：报告 PASS，6/6 通过，退出码 0
-- 旁白：一块设计正确的 CT 采集板，6 条规则全过，退出码 0，AI 可以放心交付。
+- 画面：报告 PASS，7/7 通过，退出码 0
+- 旁白：一块设计正确的 CT 采集板，7 条规则全过，退出码 0，AI 可以放心交付。
 
 ## 镜头 4 — 违规工程拦截（1:30-2:20）
 - 操作：
@@ -37,8 +37,8 @@
   ```
   python -m unittest discover -s tests -v
   ```
-- 画面：7 tests OK；展示 `docs/ACCEPTANCE.md` 验收表
-- 旁白：20 次连跑报告哈希一致，7 个测试全过。Agent 读退出码就能形成"改图→自检→修复"闭环，这就是给硬件开发装的编译器。
+- 画面：测试全部通过；展示 `docs/ACCEPTANCE.md` 验收表与跨模型兼容矩阵
+- 旁白：测试覆盖 7 条领域规则、跨模型协议适配和 Python 版本兼容，20 次连跑报告哈希一致。Agent 读退出码就能形成"改图→自检→修复"闭环，这就是给硬件开发装的编译器。
 
 ## 镜头 6 — 收尾（2:50-3:00）
 - 画面：仓库首页 + GitHub 链接
