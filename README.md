@@ -1,5 +1,7 @@
 # lceda-nilm-agent
 
+> 参赛话题：#嘉立创EDA AI生态热身赛
+
 > 嘉立创EDA AI 驱动硬件开发工具生态热身赛 · AI Agent 赛道参赛作品
 > NILM 电流采集板「许愿式设计 + 领域契约自检」闭环 Skill
 
