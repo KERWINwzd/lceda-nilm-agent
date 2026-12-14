@@ -50,23 +50,61 @@ class CheckResult:
     passed: int = 0
     violations: List[Violation] = field(default_factory=list)
     skipped: List[str] = field(default_factory=list)
+    # 致命前置错误：契约与工程矛盾(2) / 输入异常(3)。
+    # 与 violations 分开存，保证"工程没问题但契约指错对象"不会被误判成 PASS。
+    contract_errors: List[Violation] = field(default_factory=list)
+    input_errors: List[Violation] = field(default_factory=list)
+    # 非致命提示：契约声明但工程中不存在的可选对象（如某电源/地网络）。
+    # 与 contract_errors 的区别：这类缺失可能是合法工程变体（板子没有 VCC），
+    # 不能阻断退出码，但必须可见，避免"静默跳过检查"被误读成"检查通过"。
+    warnings: List[Violation] = field(default_factory=list)
 
     @property
     def ok(self) -> bool:
         return not any(v.severity == "error" for v in self.violations)
 
+    @property
+    def fatal(self) -> str:
+        """前置错误等级：'' 正常 / 'contract' 契约矛盾 / 'input' 输入异常。"""
+        if self.input_errors:
+            return "input"
+        if self.contract_errors:
+            return "contract"
+        return ""
+
     def exit_code(self) -> int:
-        """0=全部通过; 1=违反契约; 由调用方处理 2=契约矛盾 3=输入异常。"""
+        """0=通过; 1=违反契约; 2=契约与工程矛盾; 3=输入异常。
+
+        修复 fail-open：空网表/契约所指对象不存在时，绝不能返回 0（PASS）。
+        """
+        f = self.fatal
+        if f == "input":
+            return 3
+        if f == "contract":
+            return 2
         return 0 if self.ok else 1
+
+    @property
+    def result_label(self) -> str:
+        f = self.fatal
+        if f == "input":
+            return "INPUT_ERROR"
+        if f == "contract":
+            return "CONTRACT_ERROR"
+        return "PASS" if self.ok else "VIOLATION"
 
     def to_dict(self) -> Dict[str, Any]:
         return {
             "project": self.project,
-            "result": "PASS" if self.ok else "VIOLATION",
+            "result": self.result_label,
+            "exit_code": self.exit_code(),
             "total": self.total,
             "passed": self.passed,
             "violation_count": len(self.violations),
             "violations": [v.to_dict() for v in self.violations],
+            "contract_errors": [v.to_dict() for v in self.contract_errors],
+            "input_errors": [v.to_dict() for v in self.input_errors],
+            "warnings": [v.to_dict() for v in self.warnings],
             "skipped": self.skipped,
         }
 
@@ -348,9 +386,93 @@ RULE_REGISTRY = [
 ]
 
 
+def _preflight(nl: Netlist, c: Dict[str, Any]) -> tuple:
+    """前置校验：区分「输入异常」「契约矛盾」与「非致命提示」。
+
+    返回 (input_errors, contract_errors, warnings)：
+      input_errors  —— 网表本身不可用（0 器件 0 网络，解析结果无意义）→ 退出码 3；
+      contract_errors —— 网表有效，但契约声明的关键对象（CT/ADC 网络、采样电阻）不存在
+                         → 退出码 2，必须停下人工确认；
+      warnings —— 契约声明的电源/地网络在工程里不存在。这类属于常见工程变体
+                  （如板上只有 3V3 没有 VCC），不改变退出码，但必须可见，
+                  避免"检查被静默跳过"被误读为"检查通过"。
+    """
+    input_errors: List[Violation] = []
+    contract_errors: List[Violation] = []
+    warnings: List[Violation] = []
+
+    # 输入异常：空网表。0 器件往往伴随 0 网络；这类数据跑规则只能得到"全绿"假象。
+    if not nl.components and not nl.nets:
+        input_errors.append(Violation(
+            "E_INPUT_EMPTY_NETLIST", "error",
+            "网表为空（0 器件 / 0 网络），无法执行领域检查",
+            "检查输入路径与解析结果；确认已先 openDocument 激活原理图再导出网表",
+            {"components": 0, "nets": 0},
+        ))
+        return input_errors, contract_errors, warnings  # 空网表无需再查契约
+
+    net_names = {_norm(n.name) for n in nl.nets}
+    comp_refs = {_norm(x.designator) for x in nl.components}
+
+    # 契约矛盾：契约声明的关键对象在工程里找不到。
+    checks = [
+        ("ct_secondary_net", "网络", net_names),
+        ("adc_net", "网络", net_names),
+    ]
+    for key, kind, pool in checks:
+        val = _norm(c.get(key, ""))
+        if val and val not in pool:
+            contract_errors.append(Violation(
+                "E_CONTRACT_NET_MISSING", "error",
+                f"契约 {key}={val} 在工程网表里不存在（契约与工程矛盾）",
+                f"核对契约 {key} 与实际工程的{kind}名；确认是改契约还是改工程后重跑",
+                {"field": key, "expected": val, "kind": kind},
+            ))
+
+    rs = _norm(c.get("sense_resistor", ""))
+    if rs and rs not in comp_refs:
+        contract_errors.append(Violation(
+            "E_CONTRACT_COMPONENT_MISSING", "error",
+            f"契约 sense_resistor={rs} 在工程里不存在（契约与工程矛盾）",
+            "核对契约 sense_resistor 位号与实际采样电阻位号",
+            {"field": "sense_resistor", "expected": rs},
+        ))
+
+    # 非致命提示：电源/地网络在工程里缺失。R5 会对缺失网络直接跳过检查，
+    # 若不提示，就出现"契约电源网络全写错 → R5 全跳过 → 工具报 PASS"的静默假象。
+    # 但不能升级为 contract_errors（退出码 2）：真实工程常只有 3V3 没有 VCC，
+    # 违规样例 bad_multiple 也没有 3V3/VCC，硬失败会误伤合法工程与 [1,0] 闭环。
+    for field_name in ("power_nets", "gnd_nets"):
+        declared = c.get(field_name, []) or []
+        for raw in declared:
+            name = _norm(raw)
+            if name and name not in net_names:
+                warnings.append(Violation(
+                    "W_CONTRACT_NET_ABSENT", "warn",
+                    f"契约 {field_name} 声明的网络 {name} 在工程里不存在，"
+                    f"相关检查已跳过（若为工程变体可忽略；若应存在请核对网络名）",
+                    f"确认工程是否使用该网络：若不需要，从契约 {field_name} 移除；"
+                    f"若需要，核对工程网络名后重跑",
+                    {"field": field_name, "expected": name},
+                ))
+
+    return input_errors, contract_errors, warnings
+
+
 def run_checks(nl: Netlist, contract: Dict[str, Any], project: str = "") -> CheckResult:
-    """执行全部规则，返回确定性结果。"""
+    """执行全部规则，返回确定性结果。
+
+    先做 fail-closed 前置校验：空网表 → exit 3；契约对象不存在 → exit 2。
+    前置校验失败时不再跑常规规则，避免用 warn 掩盖矛盾、产生误导性的 PASS。
+    """
     result = CheckResult(project=project or contract.get("project", "unknown"))
+    input_errors, contract_errors, warnings = _preflight(nl, contract)
+    result.warnings = warnings
+    if input_errors or contract_errors:
+        result.input_errors = input_errors
+        result.contract_errors = contract_errors
+        return result
+
     enabled = set(contract.get("enabled_rules", [r[0] for r in RULE_REGISTRY]))
     result.total = len(enabled)
     for rid, fn in RULE_REGISTRY:
