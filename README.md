@@ -3,7 +3,40 @@
 > 嘉立创EDA AI 驱动硬件开发工具生态热身赛 · AI Agent 赛道参赛作品
 > NILM 电流采集板「许愿式设计 + 领域契约自检」闭环 Skill
 
-**一句话**：AI 用嘉立创 EDA CLI 画完电流互感器采集板后，本工具在交付前做一道确定性门禁，拦住 ERC/DRC 全绿但上电翻车的领域陷阱（互感器隔离、抗混叠 RC、开尔文采样、幻觉引脚、去耦）。
+![Python](https://img.shields.io/badge/Python-3.9%2B-blue)
+![License](https://img.shields.io/badge/license-MIT-green)
+![Tests](https://img.shields.io/badge/tests-40%20passed-brightgreen)
+![Verified models](https://img.shields.io/badge/verified%20models-5%20RUN--PROVED-orange)
+![Protocol families](https://img.shields.io/badge/protocol%20families-3-purple)
+
+**一句话**：AI 用嘉立创 EDA CLI 画完电流互感器采集板后，本工具在交付前做一道确定性门禁，拦住 ERC/DRC 全绿但上电翻车的领域陷阱（互感器隔离、抗混叠 RC、开尔文采样、幻觉引脚、去耦、DNP 暗桥、电容短接）。
+
+## 30 秒看懂（零门槛，无需 EDA / Key）
+
+```bash
+git clone https://github.com/KERWINwzd/lceda-nilm-agent.git && cd lceda-nilm-agent
+python scripts/quick_demo.py
+```
+
+真实输出（同一套规则引擎，两个工程，不是预设答案）：
+
+```
+[违规工程（AI 常犯的 3 个错）]
+  退出码 1 (VIOLATION)  规则 4/7  违规 3
+  ✗ R2_ANTIALIASING_RC: ADC 采样网络 ADC_CT 缺少抗混叠 RC
+    fix_hint → 串联 100Ω~1kΩ 电阻 + 就近 1nF~100nF C0G 对地
+  ✗ R3_SENSE_KELVIN: 采样电阻未做独立开尔文采样
+  ✗ R4_PIN_LEGALITY: 引脚 U1.22 不存在
+
+[按 fix_hint 修正后的工程]
+  退出码 0 (PASS)  规则 7/7  违规 0  ✓ 可交付
+
+闭环：1 → 0  成立
+```
+
+![NILM 电流采集板原理图](demo/NILM_schematic_P1.png)
+
+> 📄 **评委速览**：`docs/RACE_BRIEF.md`（痛点 / 创新 / 证据索引 / 边界 / 60 秒路演稿）
 
 ## 赛题契合
 
@@ -14,7 +47,7 @@
 | 多模型兼容性加分 | 3 类协议族覆盖报名 10 家厂商；**已实测 5 家**（DeepSeek/Qwen/GLM/Kimi/混元，均 RUN-PROVED），其余仅作协议兼容覆盖、不宣称实测。`docs/COMPAT_MATRIX.md` + `demo/*_run_evidence.json`，详见 `docs/CROSS_MODEL.md` |
 | 原创开发 | 赛事期间新建仓库，见 Git 连续提交记录 |
 | 中文 README + 目标验收表 | 本文件 + `docs/ACCEPTANCE.md` |
-| ≥3 个可运行测试案例 | `tests/` 下 32 个 unittest + 多类工程 fixture，全部可跑 |
+| ≥3 个可运行测试案例 | `tests/` 下 40 个 unittest + 多类工程 fixture，全部可跑 |
 | 演示视频 | `demo/demo.mp4`（110 秒，6 场景完整演示）+ `docs/DEMO_SCRIPT.md` |
 | 连续开发记录 | `docs/DEVLOG.md` + Git commit |
 
@@ -74,13 +107,20 @@ lceda-pro CLI ──invoke──▶ eda.sch_Netlist.getNetlist('JLCEDA')  ─┐
 
 - **同一任务**：所有厂商共用一份 System Prompt、工具定义与退出码语义；
 - **实测证据**：10 家 × 8 维矩阵见 `docs/COMPAT_MATRIX.md`，结构化记录见 `demo/cross_model_evidence.json`；
-- **真实性**：协议/工具/闭环为离线回放实测；DeepSeek（`deepseek-v4.1-flash`）、通义 Qwen4-Max（`custom-local:qwen4-max`）、智谱 GLM（`glm-5.3-flash`）、Moonshot Kimi（`kimi-k2.8-preview`）与腾讯混元（`hy4flash`）五家均由**会话环境自动检出模型身份**，闭环真实 `[1,0]`，矩阵标 `RUN-PROVED`；首次 Qwen 的会话声明证据作为历史记录保留（`RUN-CLAIMED` 机制仍在，见手册），其余厂商无 Key 时标 `NO-KEY`、不伪造；
-- **一键复现**：`python scripts/run_cross_model.py`；详细说明见 `docs/CROSS_MODEL.md`。
-- **DeepSeek 会话接力（已完成）**：在 DeepSeek 会话运行 `python scripts/prove_model_run.py --expect-model deepseek`，产出 `demo/deepseek_run_evidence.json`（模型 `deepseek-v4.1-flash`，退出码 `[1,0]`）；手册见 `docs/DEEPSEEK_RUNBOOK.md`。
-- **通义会话接力（已完成）**：在 Qwen4-Max 会话运行 `python scripts/prove_model_run.py --expect-model qwen --out demo/qwen_run_evidence.json`，产出 `demo/qwen_run_evidence.json`（`model_id_matched=true`，退出码 `[1,0]`）；该会话还自主完成"读契约 → 手动跑违规/合规检查 → 按 fix_hint 分析"的工具闭环，比单纯脚本证据更强。
-- **GLM 会话接力（已完成）**：在 GLM 会话运行 `python scripts/prove_model_run.py --expect-model glm --out demo/glm_run_evidence.json`，产出 `demo/glm_run_evidence.json`（模型 `glm-5.3-flash`，`model_id_matched=true`，退出码 `[1,0]`）；违规项与前两家完全一致，佐证同一任务跨模型一致性。
-- **Kimi 会话接力（已完成）**：在 Kimi 会话运行 `python scripts/prove_model_run.py --expect-model kimi --out demo/kimi_run_evidence.json`，产出 `demo/kimi_run_evidence.json`（模型 `kimi-k2.8-preview`，`model_id_matched=true`，退出码 `[1,0]`）；第四家同任务闭环一致。
-- **腾讯混元会话接力（已完成）**：混元厂商 key 为 `hunyuan`，但 WorkBuddy 会话标识为 `hy4flash`，用 `--identity-key hy4` 解耦后取证：`python scripts/prove_model_run.py --expect-model hunyuan --identity-key hy4 --out demo/hunyuan_run_evidence.json`；证据如实记录环境原值，`model_id_matched=true`、退出码 `[1,0]`。这暴露并修复了"厂商 key ≠ 会话模型代号"的真实兼容问题（新增 2 条防回归测试）。
+- **真实性**：协议/工具/闭环为离线回放实测；五家模型均由**会话环境自动检出身份**，闭环真实 `[1,0]`，矩阵标 `RUN-PROVED`；无 Key 的厂商标 `NO-KEY`、不伪造。首次 Qwen 的会话声明证据作为历史保留（`RUN-CLAIMED` 机制仍在）。
+
+| 已实测模型（均 RUN-PROVED） | 会话身份标识 | 证据文件 |
+| --- | --- | --- |
+| DeepSeek | `deepseek-v4.1-flash` | `demo/deepseek_run_evidence.json` |
+| 通义 Qwen4-Max | `custom-local:qwen4-max` | `demo/qwen_run_evidence.json` |
+| 智谱 GLM | `glm-5.3-flash` | `demo/glm_run_evidence.json` |
+| Moonshot Kimi | `kimi-k2.8-preview` | `demo/kimi_run_evidence.json` |
+| 腾讯混元 | `hy4flash`（厂商 key=hunyuan，用 `--identity-key hy4` 解耦） | `demo/hunyuan_run_evidence.json` |
+
+五家违规项完全一致（R2/R3/R4），直接佐证"同一任务跨模型一致性"。通义会话还自主完成了"读契约→手动跑违规/合规检查→按 fix_hint 分析"的工具闭环。
+
+- **一键复现**：`python scripts/run_cross_model.py`；会话取证手册 `docs/DEEPSEEK_RUNBOOK.md`；详细说明 `docs/CROSS_MODEL.md`。
+- **在线 API 验证脚本**（有 Key 时用）：`scripts/verify_openai.py` / `verify_anthropic.py` / `verify_doubao.py` / `verify_gemini.py`，真实 HTTP 调用 → 解析工具调用 → 真实执行 → 回灌；无 Key 明确 `SKIP`，详见 `docs/VENDOR_VERIFY.md`。
 
 ## 内置规则
 
@@ -114,11 +154,11 @@ python -m unittest discover -s tests -v
 - `tests/fixtures/bad_multiple.json` — 抗混叠缺失 + 幻觉引脚 + 开尔文违规，期望 3 条违规
 - 电容短接（R7）：`test_r7_custom_short` 构造两端同网的电容必须拦截；真实工程 C2 曾因两端都接 3V3 被 R7 抓出，修复为 1→3V3 / 2→GND 后由 `test_r7_clean_on_real_netlist` 锁定不误报
 - 真实工程全绿：`TestRealProjectGreen` 对 `tests/fixtures/real_netlist.json` 跑 R1–R7 全部通过、退出码 0
-- 确定性测试：20 次连跑报告 SHA-256 完全一致（当前共 32 个测试）
+- 确定性测试：20 次连跑报告 SHA-256 完全一致（当前共 40 个测试）
 
 ## 演示视频
 
-`demo/demo.mp4` 是 110 秒的自动化演示，覆盖 6 个场景：痛点 → CLI 接入 → 从零建工程 → 合规放行 → 违规拦截 → 确定性闭环。画面由 `demo/cockpit.html` 自播放驾驶舱生成，内容基于真实 CLI 运行结果。
+`demo/demo.mp4` 是 110 秒的自动化演示，覆盖 6 个场景：痛点 → CLI 接入 → 从零建工程 → 合规放行 → 违规拦截 → 确定性闭环。画面由 `demo/cockpit.html` 自播放驾驶舱生成，内容基于真实 CLI 运行结果。分镜脚本见 `docs/DEMO_SCRIPT.md`。
 
 复现录制：
 ```bash
@@ -140,10 +180,14 @@ lceda-nilm-agent/
 │   ├── real_netlist.json     # 真实 CLI 网表存档
 │   └── cross_model_evidence.json # 跨模型验证记录
 ├── scripts/
+│   ├── quick_demo.py         # ★ 30 秒零门槛体验（无需 EDA/Key）
 │   ├── recorder.py           # 屏幕录制器
 │   ├── record_demo.py        # 一键录制
 │   ├── export_real_netlist.py# 从真实 EDA 会话导出网表
-│   └── run_cross_model.py    # 一键跑跨模型兼容验证
+│   ├── run_cross_model.py    # 一键跑跨模型兼容验证
+│   ├── prove_model_run.py    # WorkBuddy 会话接力取证
+│   ├── verify_vendor.py      # 厂商在线 API 通用验证器
+│   └── verify_*.py           # 四家厂商验证薄入口（OpenAI/Claude/豆包/Gemini）
 ├── lceda_nilm/
 │   ├── model.py              # Netlist IR 数据模型
 │   ├── rules.py              # 领域规则引擎（核心）
@@ -159,9 +203,9 @@ lceda-nilm-agent/
 │   ├── audit.py              # 兼容性审计 → 矩阵
 │   ├── live.py               # 填 Key 后真实在线调用（零依赖）
 │   └── report.py             # 矩阵 Markdown + 证据 JSON
-├── tests/                    # 32 个单元测试 + 多类 fixture
+├── tests/                    # 40 个单元测试 + 多类 fixture
 ├── references/               # CLI 配方 + NILM 设计规范
-└── docs/                     # 验收表 + 演示脚本 + 开发日志 + 跨模型方案
+└── docs/                     # 验收表 + 演示脚本 + 开发日志 + 跨模型/取证/在线验证方案
 ```
 
 ## 已知边界
