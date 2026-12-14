@@ -83,6 +83,13 @@
 - 未填 Key 时返回 `SKIP`，**明确标注未实测**；
 - 填 Key 后运行 `python -m model_adapter live <厂商>` 即可补真实在线证据。
 
+### 附：在线 API 验证脚本（有 Key 时补充证据）
+
+`scripts/verify_openai.py` / `verify_anthropic.py` / `verify_doubao.py` / `verify_gemini.py`
+提供真实 HTTP 在线闭环验证（请求 → 解析 tool_call → 真实执行 → 结果回灌），
+产出 `LIVE-VERIFIED` 证据。它与本文件的 `RUN-PROVED`（会话身份）是两种不同强度的证据，
+**不混入 D8 矩阵**；无 Key 时明确 `SKIP`、不伪造。详见 `docs/VENDOR_VERIFY.md`。
+
 ## 五、复现命令
 
 ```bash
