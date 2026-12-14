@@ -65,6 +65,15 @@ def to_markdown(result: CheckResult) -> str:
         lines += _rows_md(result.violations)
     if d["skipped"]:
         lines += ["", f"> 跳过规则：{', '.join(_md(x) for x in d['skipped'])}"]
+    if d.get("electrical_metrics"):
+        lines += ["", "## 电气参数实测（真实元件值计算，非预设答案）", "",
+                  "| 参数 | 实测值 | 单位 | 来源 / 说明 |",
+                  "| --- | --- | --- | --- |"]
+        for m in d["electrical_metrics"]:
+            val = m.get("value")
+            val_s = f"{val:.4g}" if isinstance(val, (int, float)) else _md(val)
+            lines.append(f"| {_md(m.get('name'))} | {_md(val_s)} | {_md(m.get('unit'))} "
+                         f"| {_md(m.get('detail'))} |")
     return "\n".join(lines) + "\n"
 
 
@@ -104,6 +113,19 @@ def to_html(result: CheckResult) -> str:
     if fatal_section:
         fatal_section = "<section>" + fatal_section + "</section>"
 
+    elec_section = ""
+    if d.get("electrical_metrics"):
+        rows = "".join(
+            f"<tr><td>{_h(m.get('name'))}</td><td>{_h(m.get('value'))}</td>"
+            f"<td>{_h(m.get('unit'))}</td><td>{_h(m.get('detail'))}</td></tr>"
+            for m in d["electrical_metrics"]
+        )
+        elec_section = (
+            "<h2>电气参数实测（真实元件值计算）</h2><table><thead><tr><th>参数</th>"
+            "<th>实测值</th><th>单位</th><th>来源 / 说明</th></tr></thead><tbody>"
+            + rows + "</tbody></table>"
+        )
+
     return f"""<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
 <title>硬件契约检查报告</title><style>
 body{{font-family:system-ui,-apple-system,"Microsoft YaHei",sans-serif;margin:2rem;color:#222}}
@@ -118,4 +140,5 @@ th{{background:#f5f5f5}}</style></head><body>
 · 通过 {d['passed']} · 违规 {d['violation_count']}</p>
 {fatal_section}
 <table><thead><tr><th>规则</th><th>级别</th><th>问题</th><th>修复建议</th></tr></thead>
-<tbody>{_rows_html(result.violations)}</tbody></table></body></html>"""
+<tbody>{_rows_html(result.violations)}</tbody></table>
+{elec_section}</body></html>"""
