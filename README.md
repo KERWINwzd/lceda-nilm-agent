@@ -9,6 +9,8 @@
 ![Verified models](https://img.shields.io/badge/verified%20models-5%20RUN--PROVED-orange)
 ![Protocol families](https://img.shields.io/badge/protocol%20families-3-purple)
 
+> ℹ️ CI 配置见 `.github/workflows/ci.yml`（副本 `docs/CI_WORKFLOW.yml`）：3 个 Python 版本自动跑全量测试 + 矩阵 + 演示。启用需仓库 token 具备 `workflow` scope；本地已按该配置全步骤模拟通过。
+
 **一句话**：AI 用嘉立创 EDA CLI 画完电流互感器采集板后，本工具在交付前做一道确定性门禁，拦住 ERC/DRC 全绿但上电翻车的领域陷阱（互感器隔离、抗混叠 RC、开尔文采样、幻觉引脚、去耦、DNP 暗桥、电容短接）。
 
 ## 30 秒看懂（零门槛，无需 EDA / Key）
