@@ -13,7 +13,7 @@
 | A6 | 多重违规被精确定位 | `check tests/fixtures/bad_multiple.json` | 退出码 1，含 R2/R3/R4 违规+修复建议 | ✅ 已验证 |
 | A7 | 确定性可复现 | `python -m unittest ... TestDeterminism` | 20 次报告 SHA-256 一致 | ✅ 已验证 |
 | A8 | 三类报告输出 | `--format json/md/html` | 三种格式均正常生成 | ✅ 已验证 |
-| A9 | 单元测试全覆盖 | `python -m unittest discover -s tests -v` | 51 tests OK（含跨模型/取证/语法兼容/身份解耦/在线验证器/一键演示/fail-closed/注入防护测试） | ✅ 已验证 |
+| A9 | 单元测试全覆盖 | `python -m unittest discover -s tests -v` | 74 tests OK（含跨模型/取证/语法兼容/身份解耦/在线验证器/一键演示/fail-closed/注入防护/电气层测试） | ✅ 已验证 |
 | A10 | Agent 闭环接入 | SKILL.md 定义退出码自修复流程 + lceda-pro --mcp stdio | 任意模型 Agent 可消费退出码 | ✅ 已就绪 |
 | A11 | 连续开发记录 | `docs/DEVLOG.md` + Git log | 从启动阶段逐条记录 | ✅ 进行中 |
 | A12 | 演示视频 | `demo/demo.mp4` + `docs/DEMO_SCRIPT.md` | 110 秒 / 1280×720 / 6 场景完整覆盖，画面干净无弹窗 | ✅ 已录制 |
@@ -31,6 +31,11 @@
 | A24 | Fail-closed：契约对象不存在不得判 PASS | `python -m unittest tests.test_failclosed` | 契约 CT/ADC 网络或采样电阻缺失 → 退出码 2 `CONTRACT_ERROR`，CLI 也透传 2 | ✅ 已验证 |
 | A25 | 报告注入防护 | `python -m unittest tests.test_failclosed.TestReportEscaping` | HTML/Markdown 中的 `<script>` / `<img onerror>` / `\|` 均被转义，不破坏报告、不注入脚本 | ✅ 已验证 |
 | A26 | 契约电源/地网络缺失可见 | `python -m unittest tests.test_failclosed` | 缺失只产生 `W_CONTRACT_NET_ABSENT` 非致命提示（报告中可见），退出码与 `[1,0]` 闭环不变 | ✅ 已验证 |
+
+| A27 | 电气参数实测（零配置） | `python -m lceda_nilm electrical tests/fixtures/good.json` | 从真实元件值算出 fc=33.86kHz、采样电阻 0.1Ω、CT 变比 1000:1、去耦 100nF；无 electrical 配置时只实测不判定、退出 0 | ✅ 已验证 |
+| A28 | 电气规则 E1–E4 | `python -m unittest tests.test_electrical` | 1pF 占位去耦被 E3 抓出、fc 越界被 E1 抓出、功耗/压降被 E2 抓出、CT burden 超量程被 E4 抓出；均给 fix_hint 且退出 1 | ✅ 已验证 |
+| A29 | 契约自动抽取 | `python -m lceda_nilm init --from-netlist tests/fixtures/good.json` | 从已验证网表推断 CT 网/ADC 网/采样电阻/电源地/引脚白名单；修复了误把 MCU(U1) 当采样电阻的 bug；抽取契约跑回原板仍退出 0 | ✅ 已验证 |
+| A30 | 电气层不破坏既有闭环 | `python -m model_adapter replay` + `python scripts/quick_demo.py` | 零配置下电气层不改变退出码，10 家厂商仍 `[1,0]`、quick_demo 仍 `1→0` | ✅ 已验证 |
 
 ## 环境实测记录（2026-12-08）
 
