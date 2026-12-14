@@ -31,17 +31,23 @@ AI 改完 .eprj3 → 调用本 Skill 的 check → 读退出码
 ## 用法
 
 ```bash
-# 1. 生成契约基线（或从已验证工程人工抽取）
-python -m lceda_nilm init --out hardware-contract.json
+# 1. 生成契约基线：推荐从已验证好板自动抽取，避免手抄网络名/位号出错
+python -m lceda_nilm init --from-netlist verified_good.json --out hardware-contract.json
+# 或只用模板：python -m lceda_nilm init --out hardware-contract.json
 
 # 2. 从嘉立创 EDA 会话读取真实网表（必须先 lceda-pro activate + 打开工程）
 python -m lceda_nilm netlist --out netlist.json
 
 # 3. 执行门禁检查（JSON / Markdown / HTML 三种报告）
 python -m lceda_nilm check netlist.json --contract hardware-contract.json --format md
+
+# 4.（可选）电气参数实测：R1–R7 只查拓扑，这一步查参数值对不对
+python -m lceda_nilm electrical netlist.json
+# 契约加 electrical 规格段后，E1–E4 会把参数错误也变成退出码 1 + fix_hint
 ```
 
 退出码即门禁结论，可直接被 Agent / CI 消费。
+`init --from-netlist` 的推断结果必须人工复核后再使用。
 
 ## 内置规则（共 7 条，R1–R7）
 
@@ -54,6 +60,21 @@ python -m lceda_nilm check netlist.json --contract hardware-contract.json --form
 | R5 | 每个电源网络必须有对地去耦电容 |
 | R6 | DNP 器件不应参与实际网络连接 |
 | R7 | 电容两端不得接在同一网络（等价被短接） |
+
+### 电气参数规则（E1–E4，可选，需契约配置 electrical 段）
+
+上面 7 条只看拓扑：AI 把去耦写成 `1pF` 仍会放行。`electrical` 子命令解析真实
+元件值（`470R`/`4k7`/`10nF`/`0.1R`）算出物理量，把"参数错"也纳入闭环：
+
+| 规则 | 计算 | 抓什么 |
+| --- | --- | --- |
+| E1 | `fc=1/(2πRC)` | 抗混叠 fc 越界（低于带宽 / 高于 Nyquist） |
+| E2 | `P=I²R`、`V=IR` | 采样电阻烧毁 / ADC 削顶 |
+| E3 | 逐网解析容值 | `1pF` 占位去耦电容 |
+| E4 | `V=(I/N)·R_burden` | CT 一次大电流时 ADC 超量程 |
+
+**零配置时只实测不判定**，不改变既有退出码语义。规格样例见
+`examples/electrical-contract.json`，完整说明见 `docs/ELECTRICAL.md`。
 
 ## 接入方式
 
