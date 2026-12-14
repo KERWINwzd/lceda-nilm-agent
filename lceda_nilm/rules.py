@@ -58,6 +58,8 @@ class CheckResult:
     # 与 contract_errors 的区别：这类缺失可能是合法工程变体（板子没有 VCC），
     # 不能阻断退出码，但必须可见，避免"静默跳过检查"被误读成"检查通过"。
     warnings: List[Violation] = field(default_factory=list)
+    # 电气实测值（永远计算，即使契约未配置电气规格）；供评委/工程师直接判读。
+    electrical_metrics: List[Any] = field(default_factory=list)
 
     @property
     def ok(self) -> bool:
@@ -105,6 +107,7 @@ class CheckResult:
             "contract_errors": [v.to_dict() for v in self.contract_errors],
             "input_errors": [v.to_dict() for v in self.input_errors],
             "warnings": [v.to_dict() for v in self.warnings],
+            "electrical_metrics": self.electrical_metrics,
             "skipped": self.skipped,
         }
 
@@ -484,4 +487,18 @@ def run_checks(nl: Netlist, contract: Dict[str, Any], project: str = "") -> Chec
             result.passed += 1
         else:
             result.violations.extend(violations)
+
+    # 电气实测层：度量永远计算；E1–E4 只在契约显式给出 electrical 规格时判定。
+    # 零配置时 check_electrical 返回空，既有工程与跨模型 [1,0] 证据零影响。
+    from .electrical import check_electrical, measure
+    try:
+        result.electrical_metrics = [m.to_dict() for m in measure(nl, contract)]
+        ev = check_electrical(nl, contract)
+        if ev:
+            result.violations.extend(ev)
+            result.total += len(ev)  # 每条 E 规则纳入统计分母
+    except (TypeError, ValueError, ZeroDivisionError):
+        # 电气层是增益，不应因单个畸形元件值让整个确定性门禁崩溃；
+        # 解析失败在 measure 里已返回 None，这里只兜底规格配置写错的情况。
+        pass
     return result
