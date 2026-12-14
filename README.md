@@ -5,7 +5,7 @@
 
 ![Python](https://img.shields.io/badge/Python-3.9%2B-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
-![Tests](https://img.shields.io/badge/tests-40%20passed-brightgreen)
+![Tests](https://img.shields.io/badge/tests-51%20passed-brightgreen)
 ![Verified models](https://img.shields.io/badge/verified%20models-5%20RUN--PROVED-orange)
 ![Protocol families](https://img.shields.io/badge/protocol%20families-3-purple)
 
@@ -49,7 +49,7 @@ python scripts/quick_demo.py
 | 多模型兼容性加分 | 3 类协议族覆盖报名 10 家厂商；**已实测 5 家**（DeepSeek/Qwen/GLM/Kimi/混元，均 RUN-PROVED），其余仅作协议兼容覆盖、不宣称实测。`docs/COMPAT_MATRIX.md` + `demo/*_run_evidence.json`，详见 `docs/CROSS_MODEL.md` |
 | 原创开发 | 赛事期间新建仓库，见 Git 连续提交记录 |
 | 中文 README + 目标验收表 | 本文件 + `docs/ACCEPTANCE.md` |
-| ≥3 个可运行测试案例 | `tests/` 下 40 个 unittest + 多类工程 fixture，全部可跑 |
+| ≥3 个可运行测试案例 | `tests/` 下 51 个 unittest + 多类工程 fixture，全部可跑（含 fail-closed / 注入防护回归） |
 | 演示视频 | `demo/demo.mp4`（110 秒，6 场景完整演示）+ `docs/DEMO_SCRIPT.md` |
 | 连续开发记录 | `docs/DEVLOG.md` + Git commit |
 
@@ -156,7 +156,8 @@ python -m unittest discover -s tests -v
 - `tests/fixtures/bad_multiple.json` — 抗混叠缺失 + 幻觉引脚 + 开尔文违规，期望 3 条违规
 - 电容短接（R7）：`test_r7_custom_short` 构造两端同网的电容必须拦截；真实工程 C2 曾因两端都接 3V3 被 R7 抓出，修复为 1→3V3 / 2→GND 后由 `test_r7_clean_on_real_netlist` 锁定不误报
 - 真实工程全绿：`TestRealProjectGreen` 对 `tests/fixtures/real_netlist.json` 跑 R1–R7 全部通过、退出码 0
-- 确定性测试：20 次连跑报告 SHA-256 完全一致（当前共 40 个测试）
+- 确定性测试：20 次连跑报告 SHA-256 完全一致（当前共 51 个测试）
+- Fail-closed 回归（`tests/test_failclosed.py`）：空网表 → 退出 3、契约对象不存在 → 退出 2、报告注入字符被转义；契约电源/地网络缺失只提示不误判（保留真实工程变体与 `[1,0]` 闭环）
 
 ## 演示视频
 
@@ -205,7 +206,7 @@ lceda-nilm-agent/
 │   ├── audit.py              # 兼容性审计 → 矩阵
 │   ├── live.py               # 填 Key 后真实在线调用（零依赖）
 │   └── report.py             # 矩阵 Markdown + 证据 JSON
-├── tests/                    # 40 个单元测试 + 多类 fixture
+├── tests/                    # 51 个单元测试 + 多类 fixture
 ├── references/               # CLI 配方 + NILM 设计规范
 └── docs/                     # 验收表 + 演示脚本 + 开发日志 + 跨模型/取证/在线验证方案
 ```
