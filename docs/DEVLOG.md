@@ -259,6 +259,22 @@
 - 本地模拟 CI 全部步骤通过：40 tests OK / 10 家回放全过 / 矩阵 5 家 RUN-PROVED /
   quick_demo 闭环成立 / 四家验证脚本 SKIP 正常。
 
+**阶段 14：稳定性与漏洞审查（fail-closed + 报告安全）**
+- 审查四个面：退出码语义、解析/规则边界、报告生成注入、脚本健壮性/密钥安全。
+- 修复三个真实漏洞：
+  1. **契约矛盾静默 PASS**：契约声明的 CT/ADC 网络或采样电阻在工程里不存在时，
+     规则只发 `warn`，`ok` 只看 `error`，导致 exit 0 误判交付。新增 `_preflight()` +
+     `CheckResult.contract_errors` / `input_errors`，退出码真实返回 2（契约矛盾）。
+  2. **空网表 PASS**：0 器件 / 0 网络仍返回 exit 0。前置校验拦截，退出码 3（输入异常）。
+  3. **HTML/Markdown 注入**：网表/契约字符串原样写入报告，`<script>` / `<img onerror>` /
+     表格竖线可注入。报告层统一 `html.escape` 与 Markdown 转义。
+- 修复一个可观测性缺口：契约电源/地网络缺失时 R5 直接跳过但完全静默——
+  这类属于合法工程变体（真实工程无 VCC、违规样例无 3V3），故不改变退出码，
+  新增 `W_CONTRACT_NET_ABSENT` 非致命提示并在 JSON/MD/HTML 报告中可见，
+  既不误伤合法工程与 `[1,0]` 闭环，又避免"跳过被当作通过"。
+- 新增 `tests/test_failclosed.py`（11 测试）锁定全部修复；全量测试 40 → 51 全绿。
+- README / ACCEPTANCE（A23–A26）/ DEVLOG 同步测试数与验收项。
+
 ## 后续计划
 - [ ] 视官方公布的评分权重调整规则优先级与文档。
 - [x] 通义 agent 用修复后代码重跑 `prove_model_run.py --expect-model qwen`，并入矩阵（已完成，身份升级 RUN-PROVED）。
